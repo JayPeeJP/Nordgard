@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 3
+const SAVE_VERSION := 4
+const HOUSE_SAVE_VERSION := 3
 const VITALS_SAVE_VERSION := 2
 const LEGACY_SAVE_VERSION := 1
 const SAVE_PATH := "user://nordgard_save.json"
@@ -226,7 +227,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -265,13 +266,15 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			return false
 		if not _number(vitals.get("body_temperature"), PlayerVitals.MIN_BODY_TEMPERATURE, PlayerVitals.MAX_BODY_TEMPERATURE):
 			return false
-	if data["version"] == SAVE_VERSION:
+	if data["version"] >= HOUSE_SAVE_VERSION:
 		if not data.get("house") is Dictionary:
 			return false
 		var house_data: Dictionary = data["house"]
 		if not _number(house_data.get("indoor_temperature"), HouseClimate.MIN_TEMPERATURE, HouseClimate.MAX_TEMPERATURE):
 			return false
 		if not house_data.get("player_inside") is bool:
+			return false
+		if data["version"] >= SAVE_VERSION and not _integer(house_data.get("fuel_minutes"), 0, HouseClimate.MAX_FUEL_MINUTES):
 			return false
 		var house := template.get_node_or_null("House") as FarmHouse
 		if house == null:
@@ -387,8 +390,13 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	var house := farm.get_node("House") as FarmHouse
 	var player_position := _decode_position(data["player_position"])
 	var house_state := HouseClimate.default_state(Weather.current_temperature)
-	if data["version"] == SAVE_VERSION:
-		house_state = data["house"]
+	if data["version"] >= HOUSE_SAVE_VERSION:
+		house_state = data["house"].duplicate()
+		if data["version"] == HOUSE_SAVE_VERSION:
+			house_state["fuel_minutes"] = 0
+			# Previous indoor saves may overlap the newly placed solid stove.
+			if house_state["player_inside"] and house.blocks_stove_position(player_position):
+				player_position = house.inside_spawn.global_position
 	elif house.blocks_legacy_position(player_position):
 		# Old saves may have been made where the newly added house stands.
 		# Move those players to the doorway instead of trapping them in a wall.

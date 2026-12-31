@@ -6,6 +6,9 @@ extends Node2D
 const INTERIOR_BOUNDS := Rect2(-96, -70, 192, 126)
 const OCCUPIED_FOOTPRINT := Rect2(-127, -111, 254, 209)
 const DOOR_REACH := 58.0
+# Player origin overlap with the new stove's 32 x 26 collision shape.
+# The player has a 28 x 26 foot shape offset by (0, 14).
+const STOVE_PLAYER_OVERLAP := Rect2(32, -89, 60, 52)
 
 @onready var exterior: Node2D = $Exterior
 @onready var interior: Node2D = $Interior
@@ -36,6 +39,10 @@ func contains_interior_position(world_position: Vector2) -> bool:
 func blocks_legacy_position(world_position: Vector2) -> bool:
 	# Prior to the house, players could save anywhere in this footprint.
 	return OCCUPIED_FOOTPRINT.has_point(to_local(world_position))
+
+
+func blocks_stove_position(world_position: Vector2) -> bool:
+	return STOVE_PLAYER_OVERLAP.has_point(to_local(world_position))
 
 
 func toggle_door() -> bool:

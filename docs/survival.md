@@ -18,8 +18,10 @@
 - **E:** enter/exit the farmhouse from near its door. Walls remain solid;
   the roof is hidden when inside. The HUD shows current location and house
   temperature, separate from the outdoor weather.
-- **F5 / F9:** save/load, including all three stats and house state. Version
-  1 and 2 saves remain loadable; see [save-system.md](save-system.md).
+- At the **wood stove**, select wood in the hotbar and press **E** to add one
+  log. Refuel the same way while burning. The HUD shows the remaining burn time.
+- **F5 / F9:** save/load, including survival stats, house state and remaining
+  stove fuel. Version 1–3 saves remain loadable; see [save-system.md](save-system.md).
 
 ## Balance and scope
 
@@ -39,9 +41,9 @@ not shift. A full or nearly full player (less than one point missing) cannot
 waste food. Any excess gain is capped at 100; food does not heal instantly.
 
 Zero health produces a critical warning, but does not end the prototype or
-lock movement. The player can eat and shelter indoors, but cannot yet heat
-the house or recover
-from zero health; this allows testing farming and weather without getting stuck.
+lock movement. The player can eat, shelter indoors and heat the house, but
+cannot yet recover from zero health; this allows testing farming and weather
+without getting stuck.
 Gameplay death/recovery should be designed only when usable survival
 countermeasures exist. Test-time mode accelerates all consequences; use it
 in short bursts or save first.
@@ -61,10 +63,29 @@ side.
 HouseClimate updates before PlayerVitals each in-game minute. The unheated
 room starts at outdoor air temperature and approaches the current outdoor
 temperature with a 360-game-minute thermal response. It blocks the extra
-exposure penalty from wind and precipitation but does not produce heat.
+exposure penalty from wind and precipitation but does not produce heat on its own.
 Stored warmth from a warmer day can help temporarily; after a prolonged
 cold period the room will also get cold. This simple model is a foundation
-for heating and insulation, not a final balance model.
+for insulation, not a final balance model.
+
+## Wood stove
+
+An original placeholder cast-iron stove sits in the rear-right interior.
+Select wood (normally slot 7 at the start), approach the stove and press E.
+One selected wood item is removed only when an entire new log fits. One log
+adds 240 game minutes (4 hours), with a maximum of 960 minutes (16 hours).
+No fuel is taken from other hotbar slots; empty, wrong-item or full-stove
+interactions leave inventory unchanged. The first log lights the fire.
+The orange firebox and HUD countdown switch off when the last minute burns.
+
+The stove burns one minute's fuel per game minute and adds 0.15 °C of heat
+per minute on top of normal thermal exchange. The room warms gradually.
+It keeps burning while the player is outdoors, and loses heat naturally
+once fuel runs out. There is no automatic thermostat or extinguish action
+yet; avoid excessive firing on warm days. These are provisional game values
+centralized in HouseClimate. Test-time mode can burn through one log in
+about 0.24 real seconds; switch to normal time when testing the countdown.
+The future insulation system will tune heat loss and winter wood demand.
 
 ## Validation
 
@@ -73,6 +94,7 @@ godot --headless --path . --editor --import --quit
 godot --headless --path . res://tests/player_vitals_test.tscn
 godot --headless --path . res://tests/food_consumption_test.tscn
 godot --headless --path . res://tests/house_test.tscn
+godot --headless --path . res://tests/stove_test.tscn
 godot --headless --path . res://tests/save_system_test.tscn
 godot --headless --path . res://tests/smoke_test.tscn
 ```
@@ -89,15 +111,22 @@ shows Inne, and solid walls prevent walking out except through the door.
 Compare outdoor and indoor temperatures during a weather change; use T
 briefly. Save inside and load after a restart, then exit with E.
 
+At the stove, try E with a tool, then select wood and press E. Check that
+exactly one wood is removed per successful interaction, the firebox lights,
+the house temperature rises in cold weather, and the HUD counts down. Fill
+the stove and try adding more; no wood should be lost if there is no room.
+Go outside, make sure fuel still burns, save and reload. Let the fire burn
+out and confirm that the room gradually cools. Use normal time to observe the
+countdown, since test time is extremely fast.
+
 ## Next priorities
 
-Eating selected food, nutrition and the first farmhouse shelter are now implemented.
+Eating selected food, nutrition, farmhouse shelter and wood heating are now implemented.
 
-1. Stove/fireplace, fuel storage, heating and wood consumption.
-2. House condition, insulation and weather-dependent heat loss.
-3. Repair and upgrade system with material costs.
-4. Food storage, spoilage and preservation for winter.
-5. Sleep/rest and survival failure/recovery flow.
-6. First playable winter: balance resources, weather, food and fuel.
-7. Small village, relationships, trade and support for NPCs after the farm
+1. House condition, insulation and weather-dependent heat loss.
+2. Repair and upgrade system with material costs.
+3. Food storage, spoilage and preservation for winter.
+4. Sleep/rest and survival failure/recovery flow.
+5. First playable winter: balance resources, weather, food and fuel.
+6. Small village, relationships, trade and support for NPCs after the farm
    survival loop is stable.
