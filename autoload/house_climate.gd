@@ -5,6 +5,8 @@ signal shelter_changed(inside: bool)
 signal stove_changed(fuel_minutes: int)
 signal stove_action(message: String, success: bool)
 signal building_changed(condition: float, insulation: float, heat_loss_multiplier: float)
+signal maintenance_requested(station: Node)
+signal maintenance_action(message: String, success: bool)
 
 # Prototype: weather-driven heat loss plus heat from finite firewood.
 # All values are per in-game minute, independent of real-time speed.
@@ -13,11 +15,20 @@ const MAX_TEMPERATURE := 100.0
 const MINUTES_PER_WOOD := 240
 const MAX_FUEL_MINUTES := 4 * MINUTES_PER_WOOD
 const STOVE_HEAT_PER_MINUTE := 0.15
+const STOVE_TAPER_START := 22.0
+const STOVE_MAX_ROOM_TEMPERATURE := 30.0
 const FUEL_ITEM_ID := "wood"
 const MIN_QUALITY := 0.0
 const MAX_QUALITY := 100.0
 const START_CONDITION := 75.0
 const START_INSULATION := 60.0
+# Prototype building materials reuse the existing wood resource. Repair
+# adds condition; an upgrade adds insulation, with proportional final costs.
+const REPAIR_STEP := 15.0
+const MIN_REPAIR_DEFICIT := 1.0
+const REPAIR_WOOD_COST := 3
+const INSULATION_STEP := 10.0
+const INSULATION_WOOD_COST := 5
 const MINUTES_PER_DAY := 1440.0
 # At full quality, these factors multiply to 0.48. At the starting
 # quality, they multiply to 1.0 (the previous prototype's heat exchange).
@@ -84,8 +95,7 @@ func get_wear_per_day(weather: String) -> float:
 	return float(WEATHER_WEAR_PER_DAY.get(weather, WEATHER_WEAR_PER_DAY["Klart"]))
 
 
-# Repairs and upgrades can use these bounded setters in the next milestone.
-# There is deliberately no player action that calls them for free yet.
+# Bounded quality setters. Player transactions below consume materials first.
 func set_house_condition(value: float) -> void:
 	if not is_finite(value):
 		return
@@ -100,17 +110,84 @@ func set_insulation(value: float) -> void:
 	_emit_building_changed(Weather.current_weather)
 
 
+# Prices are proportional to the actual gain near 100%, rounded up.
+# At full quality there is no purchase and no wood is taken.
+func get_repair_gain() -> float:
+	var deficit := MAX_QUALITY - house_condition
+	# Do not offer a wasteful paid repair for the next few minutes of wear.
+	return minf(deficit, REPAIR_STEP) if deficit >= MIN_REPAIR_DEFICIT else 0.0
+
+
+func get_insulation_gain() -> float:
+	return clampf(MAX_QUALITY - insulation, 0.0, INSULATION_STEP)
+
+
+func _material_cost(gain: float, full_gain: float, full_cost: int) -> int:
+	if gain <= 0.0:
+		return 0
+	return maxi(1, ceili(snappedf(gain, 0.1) / full_gain * full_cost - 0.000000001))
+
+
+func get_repair_cost() -> int:
+	return _material_cost(get_repair_gain(), REPAIR_STEP, REPAIR_WOOD_COST)
+
+
+func get_insulation_cost() -> int:
+	return _material_cost(get_insulation_gain(), INSULATION_STEP, INSULATION_WOOD_COST)
+
+
+# The exterior maintenance station is the only in-game caller. It checks
+# proximity and shelter before calling these material transactions.
+func repair_house() -> bool:
+	var gain := get_repair_gain()
+	var cost := get_repair_cost()
+	if cost == 0:
+		return _report_maintenance("Huset trenger ingen reparasjon.", false)
+	if not Inventory.remove_item(FUEL_ITEM_ID, cost):
+		return _report_maintenance("Du trenger " + str(cost) + " ved for å reparere.", false)
+	set_house_condition(house_condition + gain)
+	return _report_maintenance("Huset er reparert.", true)
+
+
+func upgrade_insulation() -> bool:
+	var gain := get_insulation_gain()
+	var cost := get_insulation_cost()
+	if cost == 0:
+		return _report_maintenance("Isolasjonen er på maks.", false)
+	if not Inventory.remove_item(FUEL_ITEM_ID, cost):
+		return _report_maintenance("Du trenger " + str(cost) + " ved for å isolere.", false)
+	set_insulation(insulation + gain)
+	return _report_maintenance("Isolasjonen er forbedret.", true)
+
+
+func _report_maintenance(message: String, success: bool) -> bool:
+	print(message)
+	maintenance_action.emit(message, success)
+	return success
+
+
 func _emit_building_changed(weather: String) -> void:
 	building_changed.emit(house_condition, insulation, get_heat_loss_multiplier(weather))
+
+
+# Prototype ventilation/draft model: once the room is warm, an increasing
+# fraction of stove heat escapes rather than continually heating the room.
+# This limits added heat, not ambient temperature; hot weather can still
+# warm an unheated room above the stove limit.
+func get_effective_stove_heat(passive_temperature: float) -> float:
+	var remaining_room := maxf(STOVE_MAX_ROOM_TEMPERATURE - passive_temperature, 0.0)
+	var fraction := clampf(remaining_room / (STOVE_MAX_ROOM_TEMPERATURE - STOVE_TAPER_START), 0.0, 1.0)
+	return minf(STOVE_HEAT_PER_MINUTE * fraction, remaining_room)
 
 
 func simulate_minute(outdoor_temperature: float, weather: String = "Klart") -> void:
 	var target := clampf(outdoor_temperature, MIN_TEMPERATURE, MAX_TEMPERATURE)
 	var was_burning := is_burning()
-	var heat := STOVE_HEAT_PER_MINUTE if was_burning else 0.0
 	var exchange := minf(get_heat_loss_multiplier(weather) / maxf(thermal_response_minutes, 1.0), 1.0)
+	var passive_temperature := lerpf(indoor_temperature, target, exchange)
+	var heat := get_effective_stove_heat(passive_temperature) if was_burning else 0.0
 	indoor_temperature = clampf(
-		indoor_temperature + (target - indoor_temperature) * exchange + heat,
+		passive_temperature + heat,
 		MIN_TEMPERATURE, MAX_TEMPERATURE
 	)
 	if was_burning:

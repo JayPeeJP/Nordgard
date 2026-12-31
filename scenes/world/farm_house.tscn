@@ -3,6 +3,7 @@
 [ext_resource type="Script" path="res://scripts/world/farm_house.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/world/house_door.gd" id="2"]
 [ext_resource type="PackedScene" path="res://scenes/objects/wood_stove.tscn" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/objects/house_maintenance_station.tscn" id="4"]
 
 [sub_resource type="RectangleShape2D" id="WallHorizontal"]
 size = Vector2(220, 16)
@@ -270,3 +271,6 @@ theme_override_constants/outline_size = 5
 theme_override_font_sizes/font_size = 15
 text = "E: Gå inn"
 horizontal_alignment = 1
+
+[node name="MaintenanceStation" parent="." instance=ExtResource("4")]
+position = Vector2(86, 115)
