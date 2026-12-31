@@ -2,6 +2,7 @@ extends Node
 
 signal vitals_changed(health: float, satiety: float, body_temperature: float)
 signal food_action(message: String, success: bool)
+signal died(cause: String)
 
 # Prototype game-balance values, expressed per in-game minute.
 const MINUTES_PER_DAY := 1440.0
@@ -24,6 +25,7 @@ const HEAT_DAMAGE_THRESHOLD := 38.5
 var health: float = MAX_HEALTH
 var satiety: float = MAX_SATIETY
 var body_temperature: float = NORMAL_BODY_TEMPERATURE
+var _death_notified: bool = false
 
 
 func _ready() -> void:
@@ -65,6 +67,9 @@ func get_target_body_temperature(ambient_temperature: float) -> float:
 
 
 func simulate_minute(ambient_temperature: float) -> void:
+	if health <= 0.0:
+		_notify_death("Kritisk helse")
+		return
 	satiety = maxf(0.0, satiety - SATIETY_LOSS_PER_DAY / MINUTES_PER_DAY)
 	body_temperature = move_toward(
 		body_temperature,
@@ -73,25 +78,39 @@ func simulate_minute(ambient_temperature: float) -> void:
 	)
 
 	var damage_per_day := 0.0
+	var causes := PackedStringArray()
 	if satiety <= 0.0:
 		damage_per_day += STARVATION_DAMAGE_PER_DAY
+		causes.append("sult")
 	if body_temperature < COLD_DAMAGE_THRESHOLD:
 		damage_per_day += (COLD_DAMAGE_THRESHOLD - body_temperature) * COLD_DAMAGE_PER_DEGREE_PER_DAY
+		causes.append("kulde")
 	elif body_temperature > HEAT_DAMAGE_THRESHOLD:
 		damage_per_day += (body_temperature - HEAT_DAMAGE_THRESHOLD) * HEAT_DAMAGE_PER_DEGREE_PER_DAY
+		causes.append("overoppheting")
 
 	if damage_per_day > 0.0:
 		health = maxf(0.0, health - damage_per_day / MINUTES_PER_DAY)
 	elif health > 0.0 and satiety >= 60.0 and body_temperature >= 36.0 and body_temperature <= 38.0:
 		health = minf(MAX_HEALTH, health + RECOVERY_PER_DAY / MINUTES_PER_DAY)
 
-	# The prototype deliberately remains playable at zero health until
-	# shelter and death/recovery mechanics have been implemented.
 	_emit_changed()
+	if health <= 0.0:
+		var reason := " og ".join(causes)
+		_notify_death(reason.left(1).to_upper() + reason.substr(1))
+
+
+func _notify_death(cause: String) -> void:
+	if _death_notified:
+		return
+	_death_notified = true
+	died.emit(cause)
 
 
 # Consume one selected edible item. Planting remains a separate action.
 func eat_selected_food() -> bool:
+	if health <= 0.0:
+		return _report_food_action("Spilleren er død.", false)
 	var item: ItemData = Inventory.get_selected_item()
 	if item == null or not item.is_edible():
 		return _report_food_action("Velg en matvare først.", false)
@@ -117,7 +136,7 @@ func _report_food_action(message: String, success: bool) -> bool:
 
 # Food consumption calls this only after a food item is removed.
 func add_satiety(amount: float) -> void:
-	if amount <= 0.0 or not is_finite(amount):
+	if health <= 0.0 or amount <= 0.0 or not is_finite(amount):
 		return
 	satiety = minf(MAX_SATIETY, satiety + amount)
 	_emit_changed()
@@ -126,7 +145,7 @@ func add_satiety(amount: float) -> void:
 func get_warnings() -> PackedStringArray:
 	var warnings := PackedStringArray()
 	if health <= 0.0:
-		warnings.append("Kritisk helse (test)")
+		warnings.append("Død")
 	elif health <= 25.0:
 		warnings.append("Lav helse")
 	if satiety <= 0.0:
@@ -165,7 +184,10 @@ func restore_state(data: Dictionary) -> void:
 	health = float(data["health"])
 	satiety = float(data["satiety"])
 	body_temperature = float(data["body_temperature"])
+	_death_notified = false
 	_emit_changed()
+	if health <= 0.0:
+		_notify_death("Kritisk helse")
 
 
 func _emit_changed() -> void:

@@ -20,6 +20,8 @@ func _ready() -> void:
 
 
 func _input(event: InputEvent) -> void:
+	if SurvivalFailure.dead:
+		return
 	if event.is_action_pressed("hotbar_1"):
 		Inventory.select_slot(0)
 	elif event.is_action_pressed("hotbar_2"):

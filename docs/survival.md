@@ -320,14 +320,37 @@ rested and awake. Manual tests: try a warm and a cold rest, walk with low
 energy, sleep across midnight, abort, and F5/F9 during sleep. This is a
 fictional gameplay model and the values need balancing for the first winter.
 
+## Death and recovery
+
+Reaching zero health from starvation, cold or overheating ends the current
+run. The death screen shows the damage cause(s) and calendar time. Game time
+stops at the lethal minute: weather, crops, stove fuel, food aging and rest
+stop progressing. Movement, interactions, food consumption and test-time
+acceleration are disabled. Active sleep is cancelled.
+
+Choose "Last siste lagring" (or press F9) to restore the last living save;
+a missing or corrupt primary can fall back to the valid backup. A failed
+load leaves the player dead and the death menu open. F5 cannot overwrite a
+living save after death. If no save exists, the load button is disabled.
+Choose "Start ny gård" and confirm to reset the entire farm, starting
+inventory, calendar and survival systems. The existing save and backup are
+not deleted or overwritten by restarting; save explicitly to replace
+the current slot. There is no automatic save or permanent save deletion.
+Unsaved progress is lost on recovery/restart.
+
+Manual test: F5 while healthy, then advance time with T without food. Verify
+the clock stops, F5 is blocked, and the death screen shows the reason and
+date. Recover using its load button, then repeat and confirm a fresh start.
+For older pre-death saves at zero health, see [save-system.md](save-system.md).
+
 ## Next priorities
 
 Eating selected food, nutrition, farmhouse shelter, wood heating, weather
 wear/heat transfer, and paid house repairs and insulation upgrades are now
 implemented. Replanting requires tilling again. Food storage, per-lot spoilage and drying now support preparation for winter.
-Sleep, rest and exhaustion add a daily rhythm.
+Sleep, rest and exhaustion add a daily rhythm. Death and save recovery now
+make survival failure consequential.
 
-1. Survival failure/recovery flow.
-2. First playable winter: balance resources, weather, food and fuel.
-3. Small village, relationships, trade and support for NPCs after the farm
+1. First playable winter: balance resources, weather, food and fuel.
+2. Small village, relationships, trade and support for NPCs after the farm
    survival loop is stable.

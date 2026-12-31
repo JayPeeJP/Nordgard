@@ -12,6 +12,7 @@ var station: HouseMaintenanceStation = null
 
 
 func _ready() -> void:
+	SurvivalFailure.state_changed.connect(_on_survival_changed)
 	hide()
 	set_process(false)
 	HouseClimate.maintenance_requested.connect(_open)
@@ -122,3 +123,8 @@ func _upgrade() -> void:
 	station.upgrade()
 	if upgrade_button.disabled:
 		_focus_first_available()
+
+
+func _on_survival_changed() -> void:
+	if SurvivalFailure.dead:
+		close_panel()

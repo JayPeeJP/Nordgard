@@ -14,6 +14,14 @@ func _ready() -> void:
 	generate_new_weather_period()
 
 
+func reset_to_start() -> void:
+	current_weather = "Klart"
+	current_temperature = 10.0
+	target_temperature = 10.0
+	weather_days_remaining = 0
+	generate_new_weather_period()
+
+
 func _on_season_changed(_season: String) -> void:
 	# A summer weather period should not keep its old temperature target
 	# or precipitation type through the next season.

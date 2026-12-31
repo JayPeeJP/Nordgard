@@ -13,6 +13,7 @@ var station: BedStation
 
 
 func _ready() -> void:
+	SurvivalFailure.state_changed.connect(_on_survival_changed)
 	hide()
 	set_process(false)
 	PlayerRest.rest_requested.connect(_open)
@@ -120,3 +121,8 @@ func _refresh() -> void:
 func _on_action(message: String, _success: bool) -> void:
 	if visible:
 		status_label.text = message
+
+
+func _on_survival_changed() -> void:
+	if SurvivalFailure.dead:
+		close_panel()

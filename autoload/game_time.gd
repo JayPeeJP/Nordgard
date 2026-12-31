@@ -27,18 +27,24 @@ const TEST_TIME_INTERVAL := 0.001
 const REST_TIME_INTERVAL := 0.008
 var test_time_enabled := false
 var rest_time_enabled := false
+var death_time_enabled := false
+var _initial_days_per_season := 28
 var _timer: float = 0.0
+
+
+func _ready() -> void:
+	_initial_days_per_season = days_per_season
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_test_time"):
 		get_viewport().set_input_as_handled()
-		if not rest_time_enabled:
+		if not rest_time_enabled and not death_time_enabled:
 			set_test_time(not test_time_enabled)
 
 
 func set_test_time(enabled: bool) -> void:
-	if enabled == test_time_enabled:
+	if enabled == test_time_enabled or (enabled and death_time_enabled):
 		return
 	test_time_enabled = enabled
 	_timer = 0.0
@@ -51,6 +57,23 @@ func set_rest_time(enabled: bool) -> void:
 		_timer = 0.0
 
 
+func set_death_time(enabled: bool) -> void:
+	death_time_enabled = enabled
+	_timer = 0.0
+
+
+func reset_calendar() -> void:
+	day = 1
+	hour = 8
+	minute = 0
+	year = 1
+	total_day = 1
+	days_per_season = _initial_days_per_season
+	set_test_time(false)
+	set_rest_time(false)
+	_timer = 0.0
+
+
 func get_minute_interval() -> float:
 	if rest_time_enabled:
 		return REST_TIME_INTERVAL
@@ -58,15 +81,19 @@ func get_minute_interval() -> float:
 
 
 func _process(delta: float) -> void:
+	if death_time_enabled:
+		return
 	_timer += delta
 
 	var interval := get_minute_interval()
-	while _timer >= interval:
+	while not death_time_enabled and _timer >= interval:
 		_timer -= interval
 		advance_minute()
 
 
 func advance_minute() -> void:
+	if death_time_enabled:
+		return
 	minute += 1
 
 	if minute >= 60:
@@ -82,6 +109,8 @@ func advance_minute() -> void:
 
 
 func advance_day() -> void:
+	if death_time_enabled:
+		return
 	var previous_season := get_season()
 
 	day += 1
