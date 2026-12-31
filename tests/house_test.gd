@@ -98,7 +98,7 @@ func run_tests() -> void:
 
 	HouseClimate.restore_state({"indoor_temperature": 12.0, "player_inside": true})
 	PlayerVitals.restore_state({"health": 90.0, "satiety": 70.0, "body_temperature": 36.0})
-	var target_temperature := 12.0 + (-20.0 - 12.0) / HouseClimate.thermal_response_minutes
+	var target_temperature := 12.0 + (-20.0 - 12.0) * HouseClimate.get_heat_loss_multiplier(Weather.current_weather) / HouseClimate.thermal_response_minutes
 	GameTime.advance_minute()
 	check(is_equal_approx(HouseClimate.indoor_temperature, target_temperature), "Actual game minute updates indoor temperature exactly once")
 	check(PlayerVitals.body_temperature > 36.0, "Player warms indoors rather than cooling in the blizzard")
@@ -117,7 +117,7 @@ func run_tests() -> void:
 	PlayerVitals.restore_state({"health": 80.0, "satiety": 65.0, "body_temperature": 35.8})
 	var saved_position := player.global_position
 	check(SaveManager.save_game(test_path), "Save while inside")
-	check(SaveManager._read_data(test_path)["version"] == 4, "Save uses house-aware schema version 4")
+	check(SaveManager._read_data(test_path)["version"] == 5, "Save uses house-aware schema version 5")
 	player.global_position = house.inside_spawn.global_position
 	await settle_physics()
 	await press_interact()
@@ -169,7 +169,8 @@ func run_tests() -> void:
 	check(PlayerVitals.health == 72.0 and PlayerVitals.satiety == 34.0 and PlayerVitals.body_temperature == 36.0, "Version 2 survival stats preserved")
 	check(is_equal_approx(HouseClimate.indoor_temperature, Weather.current_temperature), "Legacy unheated cabin starts at current outside temperature")
 	check(HouseClimate.fuel_minutes == 0, "Version 2 starts with an empty stove")
-	check(SaveManager.save_game(test_path), "Old save upgrades to version 4")
+	check(HouseClimate.house_condition == HouseClimate.START_CONDITION and HouseClimate.insulation == HouseClimate.START_INSULATION, "Version 2 receives starting house quality")
+	check(SaveManager.save_game(test_path), "Old save upgrades to version 5")
 	check(SaveManager._read_data(test_path + ".bak")["version"] == 2, "Version 2 backup kept")
 	await settle_physics()
 	await press_interact()

@@ -20,8 +20,10 @@
   temperature, separate from the outdoor weather.
 - At the **wood stove**, select wood in the hotbar and press **E** to add one
   log. Refuel the same way while burning. The HUD shows the remaining burn time.
-- **F5 / F9:** save/load, including survival stats, house state and remaining
-  stove fuel. Version 1–3 saves remain loadable; see [save-system.md](save-system.md).
+- The house HUD shows condition, insulation and the current relative heat
+  transfer (Varmetap). Condition decreases gradually as time passes.
+- **F5 / F9:** save/load, including survival stats, house state, remaining
+  stove fuel and house quality. Versions 1–4 remain loadable; see [save-system.md](save-system.md).
 
 ## Balance and scope
 
@@ -62,11 +64,12 @@ side.
 
 HouseClimate updates before PlayerVitals each in-game minute. The unheated
 room starts at outdoor air temperature and approaches the current outdoor
-temperature with a 360-game-minute thermal response. It blocks the extra
+temperature with a base 360-game-minute thermal response, modified by house
+quality and weather. It blocks the extra
 exposure penalty from wind and precipitation but does not produce heat on its own.
 Stored warmth from a warmer day can help temporarily; after a prolonged
 cold period the room will also get cold. This simple model is a foundation
-for insulation, not a final balance model.
+for winter survival, not a final balance model.
 
 ## Wood stove
 
@@ -85,7 +88,51 @@ once fuel runs out. There is no automatic thermostat or extinguish action
 yet; avoid excessive firing on warm days. These are provisional game values
 centralized in HouseClimate. Test-time mode can burn through one log in
 about 0.24 real seconds; switch to normal time when testing the countdown.
-The future insulation system will tune heat loss and winter wood demand.
+House quality now changes the rate of heat loss, so a well-insulated home
+needs less firing to maintain the same warmth. Each log still burns for four
+game hours; fuel consumption per burning minute does not change.
+
+## House condition and insulation
+
+The prototype starts with 75% structural condition and 60% insulation. The
+condition wears continuously in game time (percentage points per in-game
+day):
+
+| Weather | Condition loss/day | Weather exposure |
+|---|---:|---:|
+| Clear / overcast | 0.05 | 0.00 |
+| Rain | 0.35 | 0.15 |
+| Snow | 0.20 | 0.10 |
+| Storm | 1.00 | 0.70 |
+| Blizzard | 1.40 | 1.00 |
+
+Insulation is a separate 0–100 rating, which remains fixed until future
+upgrades. Damage increases leakage even when insulation materials are unchanged.
+At zero condition the prototype cabin remains usable; collapse, visible damage,
+repair materials and upgrades are deferred. There is no free repair input.
+
+The relative heat-transfer multiplier is the product of three factors:
+
+- Condition: linearly 1.6 at 0% to 0.8 at 100%.
+- Insulation: linearly 1.6 at 0% to 0.6 at 100%.
+- Weather: 1 + exposure × (0.15 + 0.50 × missing condition fraction).
+
+Each game minute, move the indoor air toward the outdoor air by the
+multiplier divided by the base thermal response (clamped to at most 1),
+then add the stove heat if fuel was present at the start of that minute.
+Apply that minute's weather wear to condition afterwards. The HUD displays
+the current multiplier relative to the prior calm-weather baseline (×1.00).
+A higher value means faster heat exchange, both winter heat loss and summer
+heat gain. With full quality the calm multiplier is ×0.48; at zero quality
+it is ×2.56, and in a blizzard can reach ×4.22. The stove itself continues
+to burn at the same rate, with the possibility of overheating a well-insulated
+house if fueled for too long.
+
+Condition can reach zero but never become negative. Wear continues when
+the player is outdoors or the stove is off. Weather-change and HUD refresh
+signals only recalculate display data; they do not age the house. Values and
+formula are provisional game balance in HouseClimate. Bounded setters are
+ready for the next material-cost repair/upgrade system.
 
 ## Validation
 
@@ -95,6 +142,7 @@ godot --headless --path . res://tests/player_vitals_test.tscn
 godot --headless --path . res://tests/food_consumption_test.tscn
 godot --headless --path . res://tests/house_test.tscn
 godot --headless --path . res://tests/stove_test.tscn
+godot --headless --path . res://tests/house_insulation_test.tscn
 godot --headless --path . res://tests/save_system_test.tscn
 godot --headless --path . res://tests/smoke_test.tscn
 ```
@@ -119,14 +167,23 @@ Go outside, make sure fuel still burns, save and reload. Let the fire burn
 out and confirm that the room gradually cools. Use normal time to observe the
 countdown, since test time is extremely fast.
 
+Start a new farm and verify condition 75.0% and insulation 60.0%. Save first,
+then use T for a few game days and watch condition decline. Insulation remains
+unchanged. Compare calm weather with rain and storms: Varmetap should rise
+in rough weather. Return to normal time, light the stove and observe the
+indoor temperature. F5/F9 restores quality and fuel exactly. The automated
+insulation test also compares good and leaky houses with identical fuel and
+weather and verifies all weather wear rates. Repair/upgrade actions will arrive
+in the next milestone.
+
 ## Next priorities
 
-Eating selected food, nutrition, farmhouse shelter and wood heating are now implemented.
+Eating selected food, nutrition, farmhouse shelter, wood heating, condition,
+insulation and weather-dependent heat transfer are now implemented.
 
-1. House condition, insulation and weather-dependent heat loss.
-2. Repair and upgrade system with material costs.
-3. Food storage, spoilage and preservation for winter.
-4. Sleep/rest and survival failure/recovery flow.
-5. First playable winter: balance resources, weather, food and fuel.
-6. Small village, relationships, trade and support for NPCs after the farm
+1. Repair and upgrade system with material costs.
+2. Food storage, spoilage and preservation for winter.
+3. Sleep/rest and survival failure/recovery flow.
+4. First playable winter: balance resources, weather, food and fuel.
+5. Small village, relationships, trade and support for NPCs after the farm
    survival loop is stable.

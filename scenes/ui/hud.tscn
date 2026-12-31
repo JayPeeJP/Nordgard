@@ -151,6 +151,24 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Hus: 10,0 °C"
 
+[node name="HouseConditionLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "Tilstand: 75,0 %"
+
+[node name="InsulationLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "Isolasjon: 60,0 %"
+
+[node name="HeatLossLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_font_sizes/font_size = 13
+text = "Varmetap: ×1,00"
+
 [node name="StoveLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13

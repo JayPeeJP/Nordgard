@@ -4,6 +4,7 @@ signal temperature_changed(temperature: float)
 signal shelter_changed(inside: bool)
 signal stove_changed(fuel_minutes: int)
 signal stove_action(message: String, success: bool)
+signal building_changed(condition: float, insulation: float, heat_loss_multiplier: float)
 
 # Prototype: weather-driven heat loss plus heat from finite firewood.
 # All values are per in-game minute, independent of real-time speed.
@@ -13,34 +14,114 @@ const MINUTES_PER_WOOD := 240
 const MAX_FUEL_MINUTES := 4 * MINUTES_PER_WOOD
 const STOVE_HEAT_PER_MINUTE := 0.15
 const FUEL_ITEM_ID := "wood"
+const MIN_QUALITY := 0.0
+const MAX_QUALITY := 100.0
+const START_CONDITION := 75.0
+const START_INSULATION := 60.0
+const MINUTES_PER_DAY := 1440.0
+# At full quality, these factors multiply to 0.48. At the starting
+# quality, they multiply to 1.0 (the previous prototype's heat exchange).
+const BEST_INSULATION_FACTOR := 0.6
+const WORST_INSULATION_FACTOR := 1.6
+const BEST_CONDITION_FACTOR := 0.8
+const WORST_CONDITION_FACTOR := 1.6
+const WEATHER_EXPOSURE_BASE := 0.15
+const WEATHER_EXPOSURE_DAMAGE := 0.50
+const WEATHER_WEAR_PER_DAY := {
+	"Klart": 0.05,
+	"Overskyet": 0.05,
+	"Regn": 0.35,
+	"Snø": 0.20,
+	"Storm": 1.0,
+	"Snøstorm": 1.4,
+}
+const WEATHER_EXPOSURE := {
+	"Klart": 0.0,
+	"Overskyet": 0.0,
+	"Regn": 0.15,
+	"Snø": 0.10,
+	"Storm": 0.70,
+	"Snøstorm": 1.0,
+}
 @export_range(1.0, 10000.0, 1.0) var thermal_response_minutes: float = 360.0
 
 var indoor_temperature: float = 10.0
 var player_inside: bool = false
 var fuel_minutes: int = 0
+var house_condition: float = START_CONDITION
+var insulation: float = START_INSULATION
 
 
 func _ready() -> void:
 	indoor_temperature = clampf(Weather.current_temperature, MIN_TEMPERATURE, MAX_TEMPERATURE)
 	GameTime.minute_advanced.connect(_on_minute_advanced)
+	Weather.weather_changed.connect(_on_weather_changed)
 
 
 func _on_minute_advanced() -> void:
-	simulate_minute(Weather.current_temperature)
+	simulate_minute(Weather.current_temperature, Weather.current_weather)
 
 
-func simulate_minute(outdoor_temperature: float) -> void:
+# Refreshing weather (including on load) is not a simulation tick.
+func _on_weather_changed(weather: String, _temperature: float) -> void:
+	_emit_building_changed(weather)
+
+
+# Heat exchange is bidirectional: good insulation slows both cooling
+# and unwanted outdoor heat entering the room. Weather increases leakage
+# especially in a damaged house, independent of whether the stove burns.
+func get_heat_loss_multiplier(weather: String) -> float:
+	var condition_fraction := clampf(house_condition / MAX_QUALITY, 0.0, 1.0)
+	var insulation_fraction := clampf(insulation / MAX_QUALITY, 0.0, 1.0)
+	var condition_factor := lerpf(WORST_CONDITION_FACTOR, BEST_CONDITION_FACTOR, condition_fraction)
+	var insulation_factor := lerpf(WORST_INSULATION_FACTOR, BEST_INSULATION_FACTOR, insulation_fraction)
+	var exposure := float(WEATHER_EXPOSURE.get(weather, 0.0))
+	var weather_factor := 1.0 + exposure * (WEATHER_EXPOSURE_BASE + WEATHER_EXPOSURE_DAMAGE * (1.0 - condition_fraction))
+	return condition_factor * insulation_factor * weather_factor
+
+
+func get_wear_per_day(weather: String) -> float:
+	return float(WEATHER_WEAR_PER_DAY.get(weather, WEATHER_WEAR_PER_DAY["Klart"]))
+
+
+# Repairs and upgrades can use these bounded setters in the next milestone.
+# There is deliberately no player action that calls them for free yet.
+func set_house_condition(value: float) -> void:
+	if not is_finite(value):
+		return
+	house_condition = clampf(value, MIN_QUALITY, MAX_QUALITY)
+	_emit_building_changed(Weather.current_weather)
+
+
+func set_insulation(value: float) -> void:
+	if not is_finite(value):
+		return
+	insulation = clampf(value, MIN_QUALITY, MAX_QUALITY)
+	_emit_building_changed(Weather.current_weather)
+
+
+func _emit_building_changed(weather: String) -> void:
+	building_changed.emit(house_condition, insulation, get_heat_loss_multiplier(weather))
+
+
+func simulate_minute(outdoor_temperature: float, weather: String = "Klart") -> void:
 	var target := clampf(outdoor_temperature, MIN_TEMPERATURE, MAX_TEMPERATURE)
 	var was_burning := is_burning()
 	var heat := STOVE_HEAT_PER_MINUTE if was_burning else 0.0
+	var exchange := minf(get_heat_loss_multiplier(weather) / maxf(thermal_response_minutes, 1.0), 1.0)
 	indoor_temperature = clampf(
-		indoor_temperature + (target - indoor_temperature) / maxf(thermal_response_minutes, 1.0) + heat,
+		indoor_temperature + (target - indoor_temperature) * exchange + heat,
 		MIN_TEMPERATURE, MAX_TEMPERATURE
 	)
 	if was_burning:
 		fuel_minutes -= 1
 		stove_changed.emit(fuel_minutes)
+	# Apply wear once per simulated minute using that minute's weather.
+	# The detached/empty house still ages; insulation itself only changes
+	# through future upgrades. Even at zero condition, shelter remains usable.
+	house_condition = maxf(MIN_QUALITY, house_condition - get_wear_per_day(weather) / MINUTES_PER_DAY)
 	temperature_changed.emit(indoor_temperature)
+	_emit_building_changed(weather)
 
 
 func is_burning() -> bool:
@@ -83,7 +164,9 @@ func default_state(outdoor_temperature: float) -> Dictionary:
 	return {
 		"indoor_temperature": clampf(outdoor_temperature, MIN_TEMPERATURE, MAX_TEMPERATURE),
 		"player_inside": false,
-		"fuel_minutes": 0
+		"fuel_minutes": 0,
+		"condition": START_CONDITION,
+		"insulation": START_INSULATION
 	}
 
 
@@ -91,7 +174,9 @@ func capture_state() -> Dictionary:
 	return {
 		"indoor_temperature": indoor_temperature,
 		"player_inside": player_inside,
-		"fuel_minutes": fuel_minutes
+		"fuel_minutes": fuel_minutes,
+		"condition": house_condition,
+		"insulation": insulation
 	}
 
 
@@ -101,6 +186,10 @@ func restore_state(data: Dictionary) -> void:
 	player_inside = bool(data["player_inside"])
 	# Schema 3 did not have a stove. An old house is unlit, not refueled.
 	fuel_minutes = int(data.get("fuel_minutes", 0))
+	# Older house saves initialize the new quality fields to the same starting house.
+	house_condition = float(data.get("condition", START_CONDITION))
+	insulation = float(data.get("insulation", START_INSULATION))
 	temperature_changed.emit(indoor_temperature)
 	shelter_changed.emit(player_inside)
 	stove_changed.emit(fuel_minutes)
+	_emit_building_changed(Weather.current_weather)

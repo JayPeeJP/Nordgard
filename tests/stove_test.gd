@@ -135,8 +135,8 @@ func run_tests() -> void:
 	# In hard winter, steady firing raises the temperature from -20 C.
 	HouseClimate.restore_state({"indoor_temperature": -20.0, "player_inside": true, "fuel_minutes": capacity})
 	for i in range(2 * wood_minutes):
-		HouseClimate.simulate_minute(-20.0)
-	check(HouseClimate.indoor_temperature > 15.0 and HouseClimate.indoor_temperature < 25.0, "Eight hours of burning warms cabin in -20 C")
+		HouseClimate.simulate_minute(-20.0, "Snøstorm")
+	check(HouseClimate.indoor_temperature > 12.0 and HouseClimate.indoor_temperature < 25.0, "Eight hours of burning warms cabin in -20 C and blizzard")
 	check(HouseClimate.fuel_minutes == capacity - 2 * wood_minutes, "Half the full fuel charge remains")
 	PlayerVitals.restore_state({"health": 90.0, "satiety": 80.0, "body_temperature": 36.0})
 	GameTime.advance_minute()
@@ -198,13 +198,15 @@ func run_tests() -> void:
 	var missing := state.duplicate(true)
 	missing["house"].erase("fuel_minutes")
 	write_json(missing)
-	check(not await SaveManager.load_game(test_path), "Reject missing fuel in schema 4")
+	check(not await SaveManager.load_game(test_path), "Reject missing fuel in schema 5")
 
 	# Prior version 3 preserves indoor temperature and presence without
 	# inventing fuel. Only a position colliding with the new stove moves.
 	var legacy := state.duplicate(true)
 	legacy["version"] = 3
 	legacy["house"].erase("fuel_minutes")
+	legacy["house"].erase("condition")
+	legacy["house"].erase("insulation")
 	legacy["house"]["indoor_temperature"] = 9.75
 	legacy["player_position"] = [exact_position.x, exact_position.y]
 	write_json(legacy)
@@ -213,6 +215,7 @@ func run_tests() -> void:
 	house = farm.get_node("House")
 	player = farm.get_node("Player")
 	check(HouseClimate.fuel_minutes == 0 and HouseClimate.indoor_temperature == 9.75 and HouseClimate.player_inside, "Version 3 starts unlit, preserves warmth and shelter")
+	check(HouseClimate.house_condition == HouseClimate.START_CONDITION and HouseClimate.insulation == HouseClimate.START_INSULATION, "Version 3 receives starting house quality")
 	check(player.global_position.is_equal_approx(exact_position), "Non-overlapping version 3 indoor position preserved")
 	var old_stove_position := house.to_global(Vector2(62, -49))
 	legacy["player_position"] = [old_stove_position.x, old_stove_position.y]
@@ -224,7 +227,7 @@ func run_tests() -> void:
 	check(HouseClimate.player_inside and player.global_position.is_equal_approx(house.inside_spawn.global_position), "Old player overlapping stove moved to safe indoor position")
 	check(HouseClimate.fuel_minutes == 0 and HouseClimate.indoor_temperature == 9.75, "Migration never adds fuel or changes stored heat")
 	check(SaveManager.save_game(test_path), "Version 3 upgrades on next save")
-	check(SaveManager._read_data(test_path)["version"] == 4 and SaveManager._read_data(test_path + ".bak")["version"] == 3, "Migrated schema and previous backup stored")
+	check(SaveManager._read_data(test_path)["version"] == 5 and SaveManager._read_data(test_path + ".bak")["version"] == 3, "Migrated schema and previous backup stored")
 	legacy["house"]["player_inside"] = false
 	legacy["player_position"] = [160.0, 200.0]
 	write_json(legacy)
