@@ -343,6 +343,53 @@ the clock stops, F5 is blocked, and the death screen shows the reason and
 date. Recover using its load button, then repeat and confirm a fresh start.
 For older pre-death saves at zero health, see [save-system.md](save-system.md).
 
+## Preparing for the first winter
+
+The farm now has a woodland access point (Vedskog) below the original trees
+on the left side of the farm. Walk up to it, select the axe and press E.
+Each successful interaction gathers up to two wood, uses 1.5 energy and
+counts toward eight wood per game day (four in storm or snowstorm).
+Only wood that fits in the backpack is deducted. The quota refreshes
+with the day and is preserved in version 11 saves; save/load, full bags
+and death cannot be used to generate extra wood. This represents access
+to nearby woodland, not trees growing back overnight. The original two
+trees still work as before and do not regrow.
+
+The shovel now drains tilled soil: select it and press E next to a plot.
+One action reduces moisture by up to 20 points, to a lower limit of 65%,
+and consumes one energy. Below that limit the action has no effect or
+cost. The next daily weather update still governs crop stress; drainage
+does not undo damage or reset stress immediately. Use a crop item or
+other non-working slot to harvest, not the shovel.
+
+The HUD shows days until winter (or days remaining during winter), food
+reserves expressed as estimated whole-game-day consumption and continuous
+stove-burning time based on carried wood and remaining fuel. The food
+estimate includes carried and cellar food, but not food on the ground
+or drying rack, spoilage, seed requirements or the current satiety bar.
+The fuel estimate excludes repair/insulation costs. Entering spring in
+year 2 shows "Første vinter overlevd!" for that day. This is a milestone
+indicator, not a separate win screen; gameplay continues.
+
+At the default 28-day seasons the last 8 days of autumn are risky for
+sowing potatoes. Winter requires 672 satiety points over the full season
+and up to 168 wood for continuous heating. Store food in the cellar,
+use drying to extend shelf life, keep seed potatoes for next spring,
+repair/insulate the house, and build a wood reserve for storms. These
+are game-balance figures only. No crop maturation, weather, satiety
+or stove coefficients were changed; active management is the new option.
+
+Verification: `tests/first_winter_test.tscn` simulates a full year using
+the actual minute/day signals, crop, food storage and preservation
+transactions, stove, sleep, repair/upgrade and wood gathering. It models
+one hour outside for daily work and places the player near relevant
+stations rather than simulating walking. The deterministic runs
+`--seed=2026`, `--seed=7` and `--seed=19` test multiple weather patterns.
+`tests/woodlot_test.tscn` checks the controls, save compatibility,
+drainage, and lethal winter neglect. These scenarios are not a proof
+that every random weather year is survivable or that the manual game
+difficulty is final.
+
 ## Next priorities
 
 Eating selected food, nutrition, farmhouse shelter, wood heating, weather
@@ -351,6 +398,8 @@ implemented. Replanting requires tilling again. Food storage, per-lot spoilage a
 Sleep, rest and exhaustion add a daily rhythm. Death and save recovery now
 make survival failure consequential.
 
-1. First playable winter: balance resources, weather, food and fuel.
-2. Small village, relationships, trade and support for NPCs after the farm
-   survival loop is stable.
+1. Small village prototype: travel between farm and village, persistent
+   NPC identities and basic conversations.
+2. Trading and relationships.
+3. Village winter survival, shared supplies and consequences.
+4. Further balance from manual playtesting of the first winter.

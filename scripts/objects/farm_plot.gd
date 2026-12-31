@@ -85,6 +85,10 @@ func interact() -> void:
 		water()
 		return
 
+	if tool == ToolManager.Tool.SHOVEL:
+		drain()
+		return
+
 	if tool == ToolManager.Tool.HOE:
 		till_soil()
 		return
@@ -217,3 +221,19 @@ func water() -> void:
 		roundi(soil_moisture),
 		"%"
 	)
+
+
+# Drain excess surface water rather than erasing weather damage. Do not
+# reset crop stress or health; the next daily update determines stress.
+func drain() -> void:
+	if soil_state != SoilState.TILLED:
+		print("Jorden må bearbeides før du kan drenere.")
+		return
+	const SAFE_MOISTURE := 65.0
+	const DRAIN_AMOUNT := 20.0
+	if soil_moisture <= SAFE_MOISTURE:
+		print("Jorden trenger ikke drenering.")
+		return
+	soil_moisture = maxf(SAFE_MOISTURE, soil_moisture - DRAIN_AMOUNT)
+	PlayerRest.spend_energy(PlayerRest.DRAIN_COST)
+	print("Jorden ble drenert. Jordfuktighet: ", roundi(soil_moisture), "%")

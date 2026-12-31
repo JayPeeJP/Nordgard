@@ -18,6 +18,7 @@ const MAX_SLEEP_MINUTES := 720
 const TREE_HIT_COST := 1.5
 const TILL_COST := 2.0
 const WATER_COST := 0.5
+const DRAIN_COST := 1.0
 const PLANT_COST := 0.5
 const HARVEST_COST := 1.0
 const CLEAR_COST := 0.5

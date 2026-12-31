@@ -28,6 +28,9 @@ extends Control
 @onready var food_hint_label: Label = $SurvivalPanel/Margin/Vitals/FoodHintLabel
 @onready var food_status_label: Label = $SurvivalPanel/Margin/Vitals/FoodStatusLabel
 @onready var food_feedback_timer: Timer = $FoodFeedbackTimer
+@onready var winter_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WinterLabel
+@onready var food_reserve_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/FoodReserveLabel
+@onready var wood_reserve_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WoodReserveLabel
 @onready var save_status_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/SaveStatusLabel
 
 
@@ -48,6 +51,7 @@ func _ready() -> void:
 	GameTime.test_time_changed.connect(update_time_mode)
 
 	Inventory.inventory_changed.connect(update_inventory)
+	FoodStorage.storage_changed.connect(update_reserves)
 	GameTime.time_changed.connect(update_time)
 	Weather.weather_changed.connect(update_weather)
 	ToolManager.tool_changed.connect(update_tool)
@@ -87,6 +91,7 @@ func update_building(condition: float, insulation: float, heat_loss_multiplier: 
 
 
 func update_stove(minutes: int) -> void:
+	update_wood_reserve()
 	if minutes <= 0:
 		stove_label.text = "Vedovn: Slukket"
 		stove_label.modulate = Color.WHITE
@@ -141,10 +146,21 @@ func update_inventory() -> void:
 	potato_label.text = "Poteter: " + str(potatoes)
 	carrot_label.text = "Gulrøtter: " + str(carrots)
 	update_selected_slot(Inventory.selected_slot_index)
+	update_reserves()
 
 
 func update_time(_day: int, _hour: int, _minute: int) -> void:
 	year_label.text = "År " + str(GameTime.year)
+	var winter_start := GameTime.days_per_season * 3 + 1
+	if GameTime.get_season() == "Vinter":
+		winter_label.text = "Vinter: %d d igjen" % (GameTime.days_per_season * 4 - GameTime.day + 1)
+		winter_label.modulate = Color(0.76, 0.86, 1.0)
+	elif GameTime.year > 1 and GameTime.day == 1:
+		winter_label.text = "Første vinter overlevd!" if GameTime.year == 2 else "Vinteren er over!"
+		winter_label.modulate = Color(0.77, 1.0, 0.77)
+	else:
+		winter_label.text = "Vinter om %d d" % (winter_start - GameTime.day)
+		winter_label.modulate = Color(1.0, 0.76, 0.43) if winter_start - GameTime.day <= 14 else Color.WHITE
 
 	time_label.text = (
 		GameTime.get_season()
@@ -179,7 +195,7 @@ func update_tool(tool: ToolManager.Tool) -> void:
 			tool_label.text = "Verktøy: Vannkanne"
 
 		ToolManager.Tool.SHOVEL:
-			tool_label.text = "Verktøy: Spade"
+			tool_label.text = "Spade: Drener jord"
 
 
 func update_selected_slot(_index: int) -> void:
@@ -206,3 +222,22 @@ func _on_food_action(message: String, success: bool) -> void:
 	food_status_label.modulate = Color(0.77, 1.0, 0.77) if success else Color(1.0, 0.72, 0.52)
 	food_status_label.show()
 	food_feedback_timer.start()
+
+
+func update_reserves() -> void:
+	var food_points := 0.0
+	for slot in Inventory.slots:
+		if slot != null and slot.item.is_edible():
+			food_points += slot.amount * slot.item.satiety_restore
+	for slot: InventorySlot in FoodStorage.stored.values():
+		if slot.item.is_edible():
+			food_points += slot.amount * slot.item.satiety_restore
+	var days := food_points / PlayerVitals.SATIETY_LOSS_PER_DAY
+	food_reserve_label.text = "Mat: ~%s d (før svinn)" % ("%.1f" % days).replace(".", ",")
+	food_reserve_label.modulate = Color(1.0, 0.76, 0.43) if days < 3.0 else Color.WHITE
+	update_wood_reserve()
+
+
+func update_wood_reserve() -> void:
+	var burn_minutes := Inventory.get_amount("wood") * HouseClimate.MINUTES_PER_WOOD + HouseClimate.fuel_minutes
+	wood_reserve_label.text = "Fyring: ~%s d" % ("%.1f" % (burn_minutes / 1440.0)).replace(".", ",")

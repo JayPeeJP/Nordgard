@@ -76,6 +76,22 @@ text = "T: Aktiver testtid"
 layout_mode = 2
 text = "Klart - 10°C"
 
+[node name="WinterLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+text = "Vinter om 84 d"
+
+[node name="FoodReserveLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+tooltip_text = "Mat i hotbar og matlager. Anslag uten svinn, såpoteter eller metthetsoverskudd."
+text = "Mat: ~0,0 d (før svinn)"
+
+[node name="WoodReserveLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+tooltip_text = "Ved i hotbar og ovnens gjenværende brenntid. Kontinuerlig fyring, uten ved til reparasjoner."
+text = "Fyring: ~0,0 d"
+
 [node name="TitleLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer" unique_id=1300849104]
 layout_mode = 2
 text = "RESSURSER"
