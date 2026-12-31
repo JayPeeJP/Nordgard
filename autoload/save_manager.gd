@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 4
+const SAVE_VERSION := 5
+const STOVE_SAVE_VERSION := 4
 const HOUSE_SAVE_VERSION := 3
 const VITALS_SAVE_VERSION := 2
 const LEGACY_SAVE_VERSION := 1
@@ -227,7 +228,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -274,8 +275,12 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			return false
 		if not house_data.get("player_inside") is bool:
 			return false
-		if data["version"] >= SAVE_VERSION and not _integer(house_data.get("fuel_minutes"), 0, HouseClimate.MAX_FUEL_MINUTES):
+		if data["version"] >= STOVE_SAVE_VERSION and not _integer(house_data.get("fuel_minutes"), 0, HouseClimate.MAX_FUEL_MINUTES):
 			return false
+		if data["version"] >= SAVE_VERSION:
+			for quality_key in ["condition", "insulation"]:
+				if not _number(house_data.get(quality_key), HouseClimate.MIN_QUALITY, HouseClimate.MAX_QUALITY):
+					return false
 		var house := template.get_node_or_null("House") as FarmHouse
 		if house == null:
 			return false
@@ -392,6 +397,9 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	var house_state := HouseClimate.default_state(Weather.current_temperature)
 	if data["version"] >= HOUSE_SAVE_VERSION:
 		house_state = data["house"].duplicate()
+		if data["version"] < SAVE_VERSION:
+			house_state["condition"] = HouseClimate.START_CONDITION
+			house_state["insulation"] = HouseClimate.START_INSULATION
 		if data["version"] == HOUSE_SAVE_VERSION:
 			house_state["fuel_minutes"] = 0
 			# Previous indoor saves may overlap the newly placed solid stove.

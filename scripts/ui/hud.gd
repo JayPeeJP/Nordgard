@@ -15,6 +15,9 @@ extends Control
 @onready var body_temperature_label: Label = $SurvivalPanel/Margin/Vitals/BodyTemperatureLabel
 @onready var location_label: Label = $SurvivalPanel/Margin/Vitals/LocationLabel
 @onready var indoor_temperature_label: Label = $SurvivalPanel/Margin/Vitals/IndoorTemperatureLabel
+@onready var house_condition_label: Label = $SurvivalPanel/Margin/Vitals/HouseConditionLabel
+@onready var insulation_label: Label = $SurvivalPanel/Margin/Vitals/InsulationLabel
+@onready var heat_loss_label: Label = $SurvivalPanel/Margin/Vitals/HeatLossLabel
 @onready var stove_label: Label = $SurvivalPanel/Margin/Vitals/StoveLabel
 @onready var stove_status_label: Label = $SurvivalPanel/Margin/Vitals/StoveStatusLabel
 @onready var stove_feedback_timer: Timer = $StoveFeedbackTimer
@@ -33,6 +36,7 @@ func _ready() -> void:
 	HouseClimate.temperature_changed.connect(update_indoor_temperature)
 	HouseClimate.shelter_changed.connect(update_shelter)
 	HouseClimate.stove_changed.connect(update_stove)
+	HouseClimate.building_changed.connect(update_building)
 	HouseClimate.stove_action.connect(_on_stove_action)
 	stove_feedback_timer.timeout.connect(stove_status_label.hide)
 	food_feedback_timer.timeout.connect(food_status_label.hide)
@@ -57,6 +61,7 @@ func _ready() -> void:
 	update_indoor_temperature(HouseClimate.indoor_temperature)
 	update_shelter(HouseClimate.player_inside)
 	update_stove(HouseClimate.fuel_minutes)
+	update_building(HouseClimate.house_condition, HouseClimate.insulation, HouseClimate.get_heat_loss_multiplier(Weather.current_weather))
 
 
 func update_indoor_temperature(temperature: float) -> void:
@@ -65,6 +70,14 @@ func update_indoor_temperature(temperature: float) -> void:
 
 func update_shelter(inside: bool) -> void:
 	location_label.text = "Sted: Inne" if inside else "Sted: Ute"
+
+
+func update_building(condition: float, insulation: float, heat_loss_multiplier: float) -> void:
+	house_condition_label.text = "Tilstand: " + ("%.1f" % condition).replace(".", ",") + " %"
+	house_condition_label.modulate = Color(1.0, 0.72, 0.52) if condition <= 30.0 else Color.WHITE
+	insulation_label.text = "Isolasjon: " + ("%.1f" % insulation).replace(".", ",") + " %"
+	heat_loss_label.text = "Varmetap: ×" + ("%.2f" % heat_loss_multiplier).replace(".", ",")
+	heat_loss_label.modulate = Color(1.0, 0.72, 0.52) if heat_loss_multiplier >= 1.5 else Color.WHITE
 
 
 func update_stove(minutes: int) -> void:
