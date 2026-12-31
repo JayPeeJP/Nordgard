@@ -1,5 +1,7 @@
 extends Control
 
+var map_location := FarmWorld.FARM
+
 @onready var year_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/YearLabel
 @onready var time_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/TimeLabel
 @onready var weather_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WeatherLabel
@@ -78,8 +80,16 @@ func update_indoor_temperature(temperature: float) -> void:
 	indoor_temperature_label.text = "Hus: " + ("%.1f" % temperature).replace(".", ",") + " °C"
 
 
+func update_map(map_id: String) -> void:
+	map_location = map_id
+	update_shelter(HouseClimate.player_inside)
+
+
 func update_shelter(inside: bool) -> void:
-	location_label.text = "Sted: Inne" if inside else "Sted: Ute"
+	if map_location == FarmWorld.VILLAGE:
+		location_label.text = "Sted: Bygda"
+	else:
+		location_label.text = "Sted: Inne" if inside else "Sted: Ute"
 
 
 func update_building(condition: float, insulation: float, heat_loss_multiplier: float) -> void:

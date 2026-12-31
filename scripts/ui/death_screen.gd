@@ -48,7 +48,7 @@ func _load_last() -> void:
 		return
 	load_button.disabled = true
 	new_button.disabled = true
-	status_label.text = "Laster gården …"
+	status_label.text = "Laster spillet …"
 	var success := await SaveManager.load_game()
 	if not success and is_instance_valid(self):
 		load_button.disabled = not SaveManager.has_recovery_file()

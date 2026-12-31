@@ -1,0 +1,84 @@
+class_name FarmWorld
+extends Node2D
+
+# The farm and village live in one persistent scene tree. Local map
+# coordinates are independent of their rendering offsets.
+const FARM := "farm"
+const VILLAGE := "village"
+const VILLAGE_ORIGIN := Vector2(4096, 0)
+const MAP_BOUNDS := Rect2(18, 18, 1116, 574)
+const GATE_REACH := 62.0
+
+var location: String = FARM
+
+@onready var player: CharacterBody2D = $Player
+@onready var map_camera: Camera2D = $MapCamera
+@onready var hud: Control = $UI/ScreenUI/HUD
+
+
+func _ready() -> void:
+	_apply_view()
+
+
+static func valid_location(value: Variant) -> bool:
+	return value is String and value in [FARM, VILLAGE]
+
+
+static func map_origin(map_id: String) -> Vector2:
+	return VILLAGE_ORIGIN if map_id == VILLAGE else Vector2.ZERO
+
+
+static func valid_local_position(pos: Vector2) -> bool:
+	return MAP_BOUNDS.has_point(pos)
+
+
+func local_player_position() -> Vector2:
+	return player.global_position - map_origin(location)
+
+
+func is_in_active_map(point: Vector2) -> bool:
+	# Gate and interaction shapes may extend just beyond the walkable
+	# rectangle; use the full map extent for proximity filtering.
+	return Rect2(Vector2.ZERO, Vector2(1152, 648)).has_point(point - map_origin(location))
+
+
+func constrain_player() -> void:
+	var origin := map_origin(location)
+	var before := player.global_position
+	player.global_position = before.clamp(origin + MAP_BOUNDS.position, origin + MAP_BOUNDS.end - Vector2.ONE)
+	if player.global_position.x != before.x:
+		player.velocity.x = 0.0
+	if player.global_position.y != before.y:
+		player.velocity.y = 0.0
+
+
+func try_travel(gate: Node2D) -> bool:
+	if SurvivalFailure.dead or PlayerRest.is_resting() or HouseClimate.player_inside:
+		return false
+	var source: Node2D = $VillageGate if location == FARM else $Village/FarmGate
+	if gate != source or player.global_position.distance_to(source.global_position) > GATE_REACH:
+		return false
+	if location == FARM:
+		restore_location(VILLAGE, $Village/Arrival.position)
+	else:
+		restore_location(FARM, $FarmArrival.position)
+	return true
+
+
+# Only travel and the validated save loader move the player between maps.
+# Position is map-local, so saves never depend on the village's world offset.
+func restore_location(map_id: String, local_position: Vector2) -> void:
+	if not valid_location(map_id):
+		return
+	location = map_id
+	player.global_position = map_origin(location) + local_position
+	player.velocity = Vector2.ZERO
+	constrain_player()
+	_apply_view()
+
+
+func _apply_view() -> void:
+	map_camera.position = map_origin(location)
+	map_camera.make_current()
+	map_camera.force_update_scroll()
+	hud.call("update_map", location)

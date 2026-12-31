@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 11
+const SAVE_VERSION := 12
+const WOODLOT_SAVE_VERSION := 11
 const DEATH_SAVE_VERSION := 10
 const REST_SAVE_VERSION := 9
 const LEGACY_ZERO_HEALTH_RECOVERY := 25.0
@@ -245,11 +246,12 @@ func capture_state(farm: Node) -> Dictionary:
 				"position": _encode_position(child.global_position)
 			})
 
-	var player := farm.get_node("Player") as Node2D
+	var world := farm as FarmWorld
 	return {
 		"version": SAVE_VERSION,
 		"scene": FARM_PATH,
-		"player_position": _encode_position(player.global_position),
+		"location": world.location,
+		"player_position": _encode_position(world.local_player_position()),
 		"time": {
 			"day": GameTime.day,
 			"hour": GameTime.hour,
@@ -286,7 +288,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -379,6 +381,11 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			return false
 	if not data.get("world_items") is Array:
 		return false
+	var location = data.get("location") if data["version"] >= SAVE_VERSION else FarmWorld.FARM
+	if not FarmWorld.valid_location(location):
+		return false
+	if data["version"] >= SAVE_VERSION and not FarmWorld.valid_local_position(_decode_position(data["player_position"])):
+		return false
 	if data["version"] >= VITALS_SAVE_VERSION:
 		if not data.get("vitals") is Dictionary:
 			return false
@@ -408,7 +415,7 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			return false
 		# The inside flag and saved player location must agree.
 		# The detached farm scene has an identity root transform.
-		if house.contains_interior_position(_decode_position(data["player_position"])) != house_data["player_inside"]:
+		if (location == FarmWorld.FARM and house.contains_interior_position(_decode_position(data["player_position"]))) != house_data["player_inside"]:
 			return false
 
 	if data["version"] >= REST_SAVE_VERSION and not _valid_rest(data, template):
@@ -426,7 +433,7 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 	if total != (int(time["year"]) - 1) * year_length + int(time["day"]):
 		return false
 
-	if data["version"] >= SAVE_VERSION:
+	if data["version"] >= WOODLOT_SAVE_VERSION:
 		var woodlot = data.get("woodlot")
 		if not woodlot is Dictionary or not _integer(woodlot.get("day"), 0, total) or not _integer(woodlot.get("collected"), 0, Woodlot.DAILY_LIMIT):
 			return false
@@ -552,6 +559,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	var player := farm.get_node("Player") as CharacterBody2D
 	var house := farm.get_node("House") as FarmHouse
 	var player_position := _decode_position(data["player_position"])
+	var location: String = data["location"] if data["version"] >= SAVE_VERSION else FarmWorld.FARM
 	var house_state := HouseClimate.default_state(Weather.current_temperature)
 	if data["version"] >= HOUSE_SAVE_VERSION:
 		house_state = data["house"].duplicate()
@@ -572,9 +580,12 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 		# Old saves may have been made where the newly added house stands.
 		# Move those players to the doorway instead of trapping them in a wall.
 		player_position = house.outside_spawn.global_position
-	player.global_position = player_position
-	player.velocity = Vector2.ZERO
+	# Old maps had no movement limits; relocate an old off-map player to
+	# the safe original farm spawn instead of stranding them off-screen.
+	if not FarmWorld.valid_local_position(player_position):
+		player_position = player.global_position
 	HouseClimate.restore_state(house_state)
+	(farm as FarmWorld).restore_location(location, player_position)
 
 	# Start from a fresh farm, remove its default drops, and restore the
 	# exact saved survivors and drops (including partially collected items).
@@ -591,7 +602,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 			child.queue_free()
 		elif child is FarmPlot:
 			_restore_plot(child, data["plots"][String(child.name)])
-	farm.get_node("Woodlot").restore_state(data["woodlot"] if data["version"] >= SAVE_VERSION else {})
+	farm.get_node("Woodlot").restore_state(data["woodlot"] if data["version"] >= WOODLOT_SAVE_VERSION else {})
 	var world_item_scene := load(WORLD_ITEM_PATH) as PackedScene
 	for item in data["world_items"]:
 		var world_item := world_item_scene.instantiate() as WorldItem

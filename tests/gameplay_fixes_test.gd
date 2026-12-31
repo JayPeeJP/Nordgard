@@ -104,7 +104,7 @@ func run_tests() -> void:
 	farm = get_tree().current_scene as Node2D
 	check(HouseClimate.indoor_temperature == 35.0, "Migration respects outdoor heat above stove limit")
 	check(SaveManager.save_game(test_path), "Migrated save uses bounded heating version")
-	check(SaveManager._read_data(test_path)["version"] == 11 and SaveManager._read_data(test_path + ".bak")["version"] == 5, "Previous version 5 save retained")
+	check(SaveManager._read_data(test_path)["version"] == 12 and SaveManager._read_data(test_path + ".bak")["version"] == 5, "Previous version 5 save retained")
 	check(await SaveManager.load_game(test_path) and HouseClimate.indoor_temperature == 35.0, "New save retains legitimate high ambient temperature")
 	farm = get_tree().current_scene as Node2D
 	var invalid := old.duplicate(true)

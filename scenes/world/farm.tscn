@@ -11,7 +11,12 @@
 
 [ext_resource type="PackedScene" path="res://scenes/objects/woodlot.tscn" id="9_woodlot"]
 
+[ext_resource type="Script" path="res://scripts/world/farm_world.gd" id="10_world"]
+[ext_resource type="PackedScene" path="res://scenes/world/village.tscn" id="11_village"]
+[ext_resource type="PackedScene" path="res://scenes/objects/travel_gate.tscn" id="12_gate"]
+
 [node name="Farm" type="Node2D" unique_id=2005990462]
+script = ExtResource("10_world")
 metadata/_edit_vertical_guides_ = [576.0]
 
 [node name="Player" parent="." unique_id=749195724 instance=ExtResource("1_krvku")]
@@ -89,3 +94,28 @@ position = Vector2(795, 340)
 
 [node name="Woodlot" parent="." instance=ExtResource("9_woodlot")]
 position = Vector2(315, 413)
+
+[node name="MapCamera" type="Camera2D" parent="."]
+anchor_mode = 0
+
+[node name="VillageGate" parent="." instance=ExtResource("12_gate")]
+position = Vector2(545, 432)
+
+[node name="TravelLabel" type="Label" parent="VillageGate"]
+offset_left = -90.0
+offset_right = 90.0
+offset_top = 21.0
+offset_bottom = 45.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.90, 0.74, 1)
+theme_override_colors/font_outline_color = Color(0.09, 0.08, 0.05, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 15
+text = "E: Til bygda"
+horizontal_alignment = 1
+
+[node name="FarmArrival" type="Marker2D" parent="."]
+position = Vector2(617, 432)
+
+[node name="Village" parent="." instance=ExtResource("11_village")]
+position = Vector2(4096, 0)

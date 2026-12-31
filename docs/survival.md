@@ -350,7 +350,7 @@ on the left side of the farm. Walk up to it, select the axe and press E.
 Each successful interaction gathers up to two wood, uses 1.5 energy and
 counts toward eight wood per game day (four in storm or snowstorm).
 Only wood that fits in the backpack is deducted. The quota refreshes
-with the day and is preserved in version 11 saves; save/load, full bags
+with the day and is preserved in version 11 and later saves; save/load, full bags
 and death cannot be used to generate extra wood. This represents access
 to nearby woodland, not trees growing back overnight. The original two
 trees still work as before and do not regrow.
@@ -390,6 +390,27 @@ drainage, and lethal winter neglect. These scenarios are not a proof
 that every random weather year is survivable or that the manual game
 difficulty is final.
 
+## The village
+
+The village is a separate editable scene, `scenes/world/village.tscn`,
+instanced alongside the farm under the persistent world root. The fixed
+camera shows only the active map, movement is bounded to that map, and
+the same player and HUD are reused. A clearly marked E sign below the
+farm plots takes the player to the village; a sign on the village's west
+path returns to the farm. The arrival markers are beyond immediate gate
+reach, so a single interaction cannot bounce between locations. Travel
+is blocked when indoors, resting or dead.
+
+The village has a timber general store, smithy, community house and well.
+For now, buildings are solid scenery, not enterable, and there are no
+NPCs or available trades yet. Travel is instantaneous with no extra
+travel-time charge; regular game minutes, outdoor exposure, food aging,
+stove burning, drying, crop growth and woodland quota updates continue.
+House repairs, shelter and rest are still available only at the farm.
+F5/F9, death and recovery work in either area. The art uses the original
+prototype polygon style and the existing tree asset. Seasonal village
+art, additional routes, interiors and NPC interactions are later work.
+
 ## Next priorities
 
 Eating selected food, nutrition, farmhouse shelter, wood heating, weather
@@ -398,8 +419,7 @@ implemented. Replanting requires tilling again. Food storage, per-lot spoilage a
 Sleep, rest and exhaustion add a daily rhythm. Death and save recovery now
 make survival failure consequential.
 
-1. Small village prototype: travel between farm and village, persistent
-   NPC identities and basic conversations.
-2. Trading and relationships.
+1. NPC identities, names, village placement and schedules.
+2. Conversations, trading and relationships.
 3. Village winter survival, shared supplies and consequences.
 4. Further balance from manual playtesting of the first winter.

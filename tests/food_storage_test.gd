@@ -171,8 +171,8 @@ func run_tests() -> void:
 	check(not is_instance_valid(expiring), "Expired ground object removed")
 	# Verify save restores exact independent lot ages and cellar contents.
 	var snapshot := SaveManager.capture_state(farm)
-	check(SaveManager.save_game(test_path), "Save writes version 11")
-	check(snapshot["version"] == 11 and snapshot["food_storage"].has("carrot"), "Save includes cellar")
+	check(SaveManager.save_game(test_path), "Save writes version 12")
+	check(snapshot["version"] == 12 and snapshot["food_storage"].has("carrot"), "Save includes cellar")
 	GameTime.advance_minute()
 	FoodStorage.withdraw("carrot", 5)
 	check(await SaveManager.load_game(test_path), "Load restores food and cellar")
@@ -214,7 +214,7 @@ func run_tests() -> void:
 		if child is WorldItem and child.item_data.item_id == "carrot":
 			found_fresh_drop = child.get_food_batches()[0]["freshness"] == carrot.full_freshness()
 	check(found_fresh_drop, "Legacy ground food gets fresh default")
-	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == 11 and SaveManager._read_data(test_path + ".bak")["version"] == 6, "Upgrade keeps old save backup")
+	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == 12 and SaveManager._read_data(test_path + ".bak")["version"] == 6, "Upgrade keeps old save backup")
 	finish()
 
 
