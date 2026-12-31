@@ -11,3 +11,11 @@ personality = "Vennlig og nøktern"
 greeting = "God dag! Det er godt å se et nytt ansikt i bygda."
 clothing_color = Color(0.44, 0.24, 0.17, 1)
 hair_color = Color(0.34, 0.21, 0.10, 1)
+dialogue = {
+"work": "Jeg holder rede på det bygda har å bytte bort. Ingen klarer seg alene.",
+"community": "Folk er forsiktige med fremmede, men det går seg til når man blir kjent.",
+"winter": "Om vinteren må vi spare på alt. Tørket mat og tørr ved er gull verdt.",
+"weather": "Været avgjør hva folk kommer hit for å få tak i."
+}
+starting_stock = {"wood": 24, "potato": 16, "carrot": 12, "dried_potato": 8}
+trade_offers = Array[Dictionary]([{"give": "wood", "cost": 4, "trusted_cost": 3, "receive": "potato", "amount": 2}, {"give": "carrot", "cost": 3, "trusted_cost": 2, "receive": "wood", "amount": 2}, {"give": "potato", "cost": 3, "trusted_cost": 2, "receive": "dried_potato", "amount": 1}])

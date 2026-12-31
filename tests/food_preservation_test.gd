@@ -257,7 +257,7 @@ func run_tests() -> void:
 	var migrated := SaveManager.capture_state(farm)
 	check(FoodPreservation.contents == null and FoodPreservation.heated_minutes == 0, "Legacy rack starts empty")
 	check(JSON.stringify(migrated["inventory"], "", true) == JSON.stringify(legacy["inventory"], "", true) and JSON.stringify(migrated["food_storage"], "", true) == JSON.stringify(legacy["food_storage"], "", true), "Version 7 preserves exact previous freshness")
-	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == 12 and SaveManager._read_data(test_path + ".bak")["version"] == 7, "Upgrade preserves v7 backup")
+	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == 13 and SaveManager._read_data(test_path + ".bak")["version"] == 7, "Upgrade preserves v7 backup")
 	finish()
 
 

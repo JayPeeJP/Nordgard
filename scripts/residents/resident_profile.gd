@@ -9,3 +9,8 @@ extends Resource
 @export_multiline var greeting: String = ""
 @export var clothing_color: Color = Color(0.36, 0.45, 0.32)
 @export var hair_color: Color = Color(0.28, 0.18, 0.12)
+
+# Dialogue and barter content can be edited per character without UI changes.
+@export var dialogue: Dictionary = {}
+@export var starting_stock: Dictionary = {}
+@export var trade_offers: Array[Dictionary] = []

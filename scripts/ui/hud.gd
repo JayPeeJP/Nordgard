@@ -2,10 +2,7 @@ extends Control
 
 var map_location := FarmWorld.FARM
 
-@onready var resident_feedback: PanelContainer = $ResidentFeedback
-@onready var resident_title: Label = $ResidentFeedback/Margin/VBox/ResidentTitle
-@onready var resident_message: Label = $ResidentFeedback/Margin/VBox/ResidentMessage
-@onready var resident_timer: Timer = $ResidentFeedbackTimer
+@onready var resident_dialogue: ResidentDialogue = $ResidentDialogue
 
 @onready var year_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/YearLabel
 @onready var time_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/TimeLabel
@@ -42,7 +39,6 @@ var map_location := FarmWorld.FARM
 
 
 func _ready() -> void:
-	resident_timer.timeout.connect(clear_resident_feedback)
 	SaveManager.status_changed.connect(_on_save_status)
 	PlayerVitals.vitals_changed.connect(update_vitals)
 	PlayerRest.rest_changed.connect(update_energy)
@@ -260,13 +256,9 @@ func update_wood_reserve() -> void:
 
 
 
-func show_resident_feedback(profile: ResidentProfile, activity: String) -> void:
-	resident_title.text = "%s – %s | %s" % [profile.display_name, profile.occupation, activity]
-	resident_message.text = profile.greeting
-	resident_feedback.show()
-	resident_timer.start()
+func open_resident_dialogue(resident: Node) -> void:
+	resident_dialogue.open_for(resident)
 
 
-func clear_resident_feedback() -> void:
-	resident_timer.stop()
-	resident_feedback.hide()
+func close_resident_dialogue() -> void:
+	resident_dialogue.close_panel()
