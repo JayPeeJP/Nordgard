@@ -1,3 +1,7 @@
 # Godot 4+ specific ignores
 .godot/
 /android/
+
+# Godot temporary scene saves and local diagnostic logs
+*.tmp
+gcm-diagnose.log

@@ -1,7 +1,6 @@
 [gd_scene format=3 uid="uid://b6x3m43i2xwaj"]
 
 [ext_resource type="PackedScene" uid="uid://ummolujfuff6" path="res://scenes/player/player.tscn" id="1_krvku"]
-[ext_resource type="Script" uid="uid://chbc8hs4qh21w" path="res://scripts/player/player.gd" id="2_hfo5h"]
 [ext_resource type="PackedScene" uid="uid://biqbysyrmeero" path="res://scenes/objects/tree.tscn" id="4_hfo5h"]
 [ext_resource type="PackedScene" uid="uid://b2h25me20dyjl" path="res://scenes/ui/hud.tscn" id="5_52ivh"]
 [ext_resource type="PackedScene" uid="uid://dqe6aybnoblaa" path="res://scenes/ui/inventory_ui.tscn" id="5_rheot"]
@@ -13,7 +12,6 @@ metadata/_edit_vertical_guides_ = [576.0]
 
 [node name="Player" parent="." unique_id=749195724 instance=ExtResource("1_krvku")]
 position = Vector2(62, 57)
-script = ExtResource("2_hfo5h")
 
 [node name="Ground" type="Polygon2D" parent="." unique_id=975351349]
 
@@ -35,11 +33,10 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 
 [node name="HUD" parent="UI/ScreenUI" unique_id=1761938174 instance=ExtResource("5_52ivh")]
 layout_mode = 1
-offset_left = 964.0
-offset_right = 964.0
 
 [node name="HotbarArea" type="MarginContainer" parent="UI/ScreenUI" unique_id=193816815]
 layout_mode = 1
@@ -48,14 +45,17 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+mouse_filter = 2
 theme_override_constants/margin_bottom = 15
 
 [node name="BottomContainer" type="VBoxContainer" parent="UI/ScreenUI/HotbarArea" unique_id=633524477]
 layout_mode = 2
 size_flags_vertical = 8
+mouse_filter = 2
 
 [node name="CenterContainer" type="CenterContainer" parent="UI/ScreenUI/HotbarArea/BottomContainer" unique_id=2041697166]
 layout_mode = 2
+mouse_filter = 2
 
 [node name="InventoryUi" parent="UI/ScreenUI/HotbarArea/BottomContainer/CenterContainer" unique_id=1983313242 instance=ExtResource("5_rheot")]
 layout_mode = 2

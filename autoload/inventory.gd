@@ -6,11 +6,12 @@ signal selected_slot_changed(index: int)
 const MAX_SLOTS: int = 10
 
 var selected_slot_index: int = 0
+# Every index is a permanent hotbar position. Null means empty.
 var slots: Array[InventorySlot] = []
-var is_open: bool = false
 
 
 func _ready() -> void:
+	slots.resize(MAX_SLOTS)
 	add_item("axe", 1)
 	add_item("hoe", 1)
 	add_item("watering_can", 1)
@@ -18,157 +19,137 @@ func _ready() -> void:
 	add_item("potato", 5)
 	add_item("carrot", 15)
 	add_item("wood", 20)
-	
 	update_selected_item()
 
 
-func add_item(item_id: String, amount: int = 1) -> int:
+func get_available_capacity(item_id: String) -> int:
 	var item: ItemData = ItemDatabase.get_item(item_id)
+	if item == null or item.max_stack <= 0:
+		return 0
 
-	if item == null:
-		print("Ukjent item: ", item_id)
-		return amount
-	var remaining := amount
-
-	# Fyll eksisterende stacks først
+	var capacity := 0
 	for slot in slots:
-		if slot.item.item_id != item_id:
+		if slot == null or slot.is_empty():
+			capacity += item.max_stack
+		elif slot.item.item_id == item_id:
+			capacity += maxi(item.max_stack - slot.amount, 0)
+	return capacity
+
+
+# Returns the number of items that could not fit.
+func add_item(item_id: String, amount: int = 1) -> int:
+	if amount <= 0:
+		return 0
+
+	var item: ItemData = ItemDatabase.get_item(item_id)
+	if item == null or item.max_stack <= 0:
+		print("Ukjent eller ugyldig item: ", item_id)
+		return amount
+
+	var remaining := amount
+	for slot in slots:
+		if slot == null or slot.is_empty() or slot.item.item_id != item_id:
 			continue
-
-		if slot.amount >= item.max_stack:
-			continue
-
-		var space := item.max_stack - slot.amount
-		var to_add := mini(space, remaining)
-
+		var to_add := mini(maxi(item.max_stack - slot.amount, 0), remaining)
 		slot.amount += to_add
 		remaining -= to_add
+		if remaining == 0:
+			break
 
-		if remaining <= 0:
-			inventory_changed.emit()
-			return 0
-
-	# Lag nye stacks
-	while remaining > 0 and slots.size() < MAX_SLOTS:
+	# Fill the first empty slots without moving any existing items.
+	for i in range(slots.size()):
+		if remaining == 0:
+			break
+		if slots[i] != null and not slots[i].is_empty():
+			continue
 		var to_add := mini(item.max_stack, remaining)
-
-		slots.append(
-			InventorySlot.new(item, to_add)
-		)
-
+		slots[i] = InventorySlot.new(item, to_add)
 		remaining -= to_add
 
-	inventory_changed.emit()
-
+	if remaining != amount:
+		_notify_inventory_changed()
 	return remaining
 
 
 func get_amount(item_id: String) -> int:
 	var total := 0
-
 	for slot in slots:
-		if slot.item.item_id == item_id:
+		if slot != null and not slot.is_empty() and slot.item.item_id == item_id:
 			total += slot.amount
-
 	return total
 
 
 func get_selected_slot() -> InventorySlot:
 	if selected_slot_index < 0 or selected_slot_index >= slots.size():
 		return null
-
-	return slots[selected_slot_index]
+	var slot := slots[selected_slot_index]
+	if slot == null or slot.is_empty():
+		return null
+	return slot
 
 
 func get_selected_item() -> ItemData:
 	var slot := get_selected_slot()
-
-	if slot == null:
-		return null
-
-	return slot.item
+	return slot.item if slot != null else null
 
 
 func has_item(item_id: String, amount: int = 1) -> bool:
-	return get_amount(item_id) >= amount
+	return amount > 0 and get_amount(item_id) >= amount
+
+
+func _remove_from_slot(index: int, item_id: String, amount: int) -> int:
+	var slot := slots[index]
+	if slot == null or slot.is_empty() or slot.item.item_id != item_id:
+		return amount
+	var to_remove := mini(slot.amount, amount)
+	slot.amount -= to_remove
+	if slot.amount == 0:
+		slots[index] = null
+	return amount - to_remove
 
 
 func remove_item(item_id: String, amount: int = 1) -> bool:
 	if not has_item(item_id, amount):
 		return false
 
-	var remaining := amount
-
+	# Use the selected stack first (e.g. when planting a crop).
+	var remaining := _remove_from_slot(selected_slot_index, item_id, amount)
 	for i in range(slots.size() - 1, -1, -1):
-		var slot := slots[i]
-
-		if slot.item.item_id != item_id:
-			continue
-
-		var to_remove := mini(slot.amount, remaining)
-
-		slot.amount -= to_remove
-		remaining -= to_remove
-
-		if slot.amount <= 0:
-			slots.remove_at(i)
-
-		if remaining <= 0:
+		if remaining == 0:
 			break
+		if i != selected_slot_index:
+			remaining = _remove_from_slot(i, item_id, remaining)
 
-	inventory_changed.emit()
+	_notify_inventory_changed()
 	return true
 
 
 func select_slot(index: int) -> void:
 	if index < 0 or index >= MAX_SLOTS:
 		return
-
 	selected_slot_index = index
-
 	update_selected_item()
-
-	print("Valgt hotbar-slot: ", index + 1)
-
 	selected_slot_changed.emit(index)
 
 
+func _notify_inventory_changed() -> void:
+	update_selected_item()
+	inventory_changed.emit()
+
+
 func update_selected_item() -> void:
-	var slot := get_selected_slot()
-
-	if slot == null:
-		ToolManager.select_tool(ToolManager.Tool.NONE)
-		return
-
-	var item := slot.item
-
-	# Verktøy
-	if item.item_type == ItemData.ItemType.TOOL:
+	var item := get_selected_item()
+	var tool := ToolManager.Tool.NONE
+	if item != null and item.item_type == ItemData.ItemType.TOOL:
 		match item.tool_type:
 			ItemData.ToolType.AXE:
-				ToolManager.select_tool(ToolManager.Tool.AXE)
-
+				tool = ToolManager.Tool.AXE
 			ItemData.ToolType.HOE:
-				ToolManager.select_tool(ToolManager.Tool.HOE)
-
+				tool = ToolManager.Tool.HOE
 			ItemData.ToolType.WATERING_CAN:
-				ToolManager.select_tool(ToolManager.Tool.WATERING_CAN)
-
+				tool = ToolManager.Tool.WATERING_CAN
 			ItemData.ToolType.SHOVEL:
-				ToolManager.select_tool(ToolManager.Tool.SHOVEL)
+				tool = ToolManager.Tool.SHOVEL
 
-			_:
-				ToolManager.select_tool(ToolManager.Tool.NONE)
-
-		return
-
-	# Ikke et verktøy
-	ToolManager.select_tool(ToolManager.Tool.NONE)
-
-	# Avlinger
-	match item.item_id:
-		"potato":
-			CropManager.select_crop(CropManager.CropType.POTATO)
-
-		"carrot":
-			CropManager.select_crop(CropManager.CropType.CARROT)
+	if ToolManager.get_selected_tool() != tool:
+		ToolManager.select_tool(tool)

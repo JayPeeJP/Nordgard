@@ -13,6 +13,8 @@ var wood_item: ItemData = preload(
 
 
 func take_hit() -> void:
+	if is_queued_for_deletion() or health <= 0:
+		return
 	if ToolManager.get_selected_tool() != ToolManager.Tool.AXE:
 		print("Du trenger en øks for å hugge treet.")
 		return

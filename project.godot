@@ -11,18 +11,18 @@ config_version=5
 [application]
 
 config/name="Nordgard"
-run/main_scene="uid://b6x3m43i2xwaj"
+run/main_scene="res://scenes/world/farm.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
 [autoload]
 
-Inventory="*uid://r62jvomg8pxr"
-GameTime="*uid://cn27i1megc4th"
-Weather="*uid://bb46x8cmhkxom"
-ToolManager="*uid://3xke2g4qbbeo"
-CropManager="*uid://dqs3d2ct3b6xp"
-ItemDatabase="*uid://bplpblj38hlnw"
+ItemDatabase="*res://autoload/item_database.gd"
+GameTime="*res://autoload/game_time.gd"
+ToolManager="*res://autoload/tool_manager.gd"
+CropManager="*res://autoload/crop_manager.gd"
+Inventory="*res://autoload/inventory.gd"
+Weather="*res://autoload/weather.gd"
 
 [display]
 

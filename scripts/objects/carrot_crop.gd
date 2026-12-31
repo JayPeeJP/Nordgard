@@ -4,47 +4,10 @@ extends Crop
 func _ready() -> void:
 	super._ready()
 
-	GameTime.day_changed.connect(_on_day_changed)
-
 	update_growth_stage()
 	update_visual()
 
 	print("CarrotCrop plantet på dag ", planted_day)
-
-
-func _on_day_changed(_day: int) -> void:
-	if state == State.DEAD or state == State.ROTTEN:
-		print_crop_status()
-		return
-
-	apply_temperature_effects()
-	apply_moisture_effects()
-
-	if crop_health <= 0:
-		crop_health = 0
-		state = State.DEAD
-
-		print("Gulrotavlingen døde.")
-
-		update_visual()
-		print_crop_status()
-		return
-
-	update_growth_stage()
-	update_visual()
-	print_crop_status()
-
-
-func interact() -> void:
-	match state:
-		State.READY, State.OVERRIPE:
-			harvest()
-
-		State.ROTTEN, State.DEAD:
-			clear_crop()
-
-		_:
-			print_crop_status()
 
 
 func print_crop_status() -> void:

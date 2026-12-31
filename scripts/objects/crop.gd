@@ -28,6 +28,7 @@ enum State {
 
 var farm_plot: Node = null
 var planted_day: int = 0
+var last_processed_day: int = 0
 
 var crop_health: float = 100.0
 var dry_stress_days: int = 0
@@ -38,6 +39,48 @@ var state: State = State.PLANTED
 
 func _ready() -> void:
 	planted_day = GameTime.total_day
+	last_processed_day = planted_day
+
+
+# FarmPlot calls this only after today's soil moisture has been calculated.
+func advance_day() -> void:
+	if last_processed_day == GameTime.total_day or is_queued_for_deletion():
+		return
+	last_processed_day = GameTime.total_day
+
+	if state == State.DEAD or state == State.ROTTEN:
+		print_crop_status()
+		return
+
+	apply_temperature_effects()
+	apply_moisture_effects()
+	if crop_health <= 0.0:
+		crop_health = 0.0
+		state = State.DEAD
+		print(crop_name, "avlingen døde.")
+	else:
+		update_growth_stage()
+
+	update_visual()
+	print_crop_status()
+
+
+func interact() -> void:
+	match state:
+		State.READY, State.OVERRIPE:
+			harvest()
+		State.ROTTEN, State.DEAD:
+			clear_crop()
+		_:
+			print_crop_status()
+
+
+func print_crop_status() -> void:
+	pass
+
+
+func update_visual() -> void:
+	pass
 
 
 func get_crop_age() -> int:
@@ -159,6 +202,8 @@ func calculate_harvest() -> int:
 
 
 func clear_crop() -> void:
+	if is_queued_for_deletion():
+		return
 	if state != State.ROTTEN and state != State.DEAD:
 		print("Denne planten skal ikke ryddes bort.")
 		return
@@ -193,6 +238,8 @@ func drop_harvest(amount: int) -> void:
 
 
 func harvest() -> void:
+	if is_queued_for_deletion():
+		return
 	if state != State.READY and state != State.OVERRIPE:
 		print("Avlingen er ikke klar for høsting.")
 		return
@@ -200,6 +247,9 @@ func harvest() -> void:
 	var amount := calculate_harvest()
 
 	if amount > 0:
+		if ItemDatabase.get_item(harvest_item_id) == null:
+			push_error("Ukjent harvest item: " + harvest_item_id)
+			return
 		var remaining := Inventory.add_item(
 			harvest_item_id,
 			amount
@@ -223,7 +273,7 @@ func harvest() -> void:
 
 
 func update_growth_stage() -> void:
-	if state == State.DEAD:
+	if state == State.DEAD or state == State.ROTTEN:
 		return
 
 	var age := get_crop_age()
@@ -237,11 +287,11 @@ func update_growth_stage() -> void:
 		state = State.OVERRIPE
 	elif age >= days_to_grow:
 		state = State.READY
-	elif age >= 6:
+	elif age >= ceili(days_to_grow * 0.75):
 		state = State.MATURE
-	elif age >= 4:
+	elif age >= ceili(days_to_grow * 0.5):
 		state = State.YOUNG
-	elif age >= 2:
+	elif age >= ceili(days_to_grow * 0.25):
 		state = State.SPROUT
 	else:
 		state = State.PLANTED
