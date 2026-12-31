@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ResidentProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/residents/resident_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+resident_id = "sigrid"
+display_name = "Sigrid"
+occupation = "Bonde"
+personality = "Omsorgsfull og praktisk"
+greeting = "Håper du får god avling. Vinteren kommer fort her oppe."
+clothing_color = Color(0.36, 0.47, 0.24, 1)
+hair_color = Color(0.68, 0.44, 0.22, 1)

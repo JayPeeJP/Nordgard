@@ -51,7 +51,7 @@ func interact() -> void:
 			continue
 		if world != null and not world.is_in_active_map(body.global_position):
 			continue
-		if (body is FoodStorageStation or body is PreservationStation or body is BedStation) and not body.can_use():
+		if (body is FoodStorageStation or body is PreservationStation or body is BedStation or body is VillageResident) and not body.can_use():
 			continue
 		var distance := global_position.distance_squared_to(body.global_position)
 

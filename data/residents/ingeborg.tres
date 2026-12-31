@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="ResidentProfile" format=3]
+
+[ext_resource type="Script" path="res://scripts/residents/resident_profile.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+resident_id = "ingeborg"
+display_name = "Ingeborg"
+occupation = "Landhandler"
+personality = "Vennlig og nøktern"
+greeting = "God dag! Det er godt å se et nytt ansikt i bygda."
+clothing_color = Color(0.44, 0.24, 0.17, 1)
+hair_color = Color(0.34, 0.21, 0.10, 1)
