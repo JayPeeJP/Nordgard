@@ -167,7 +167,7 @@ func run_tests() -> void:
 	check(await SaveManager.load_game(test_path), "Reload after eating succeeds")
 	check(Inventory.get_amount("potato") == saved_potatoes and PlayerVitals.satiety == saved_satiety, "Food consumption and satiety persist exactly")
 	check(get_tree().current_scene.get_node("FarmPlot2").current_crop != null, "Food save preserves planted carrot")
-	check(SaveManager._read_data(test_path)["version"] == 2, "Existing save schema remains compatible")
+	check(SaveManager._read_data(test_path)["version"] == 3, "Current save schema stores food consumption")
 
 	for suffix in ["", ".tmp", ".bak"]:
 		if FileAccess.file_exists(test_path + suffix):

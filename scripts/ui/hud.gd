@@ -13,6 +13,8 @@ extends Control
 @onready var health_bar: ProgressBar = $SurvivalPanel/Margin/Vitals/HealthBar
 @onready var satiety_bar: ProgressBar = $SurvivalPanel/Margin/Vitals/SatietyBar
 @onready var body_temperature_label: Label = $SurvivalPanel/Margin/Vitals/BodyTemperatureLabel
+@onready var location_label: Label = $SurvivalPanel/Margin/Vitals/LocationLabel
+@onready var indoor_temperature_label: Label = $SurvivalPanel/Margin/Vitals/IndoorTemperatureLabel
 @onready var warnings_label: Label = $SurvivalPanel/Margin/Vitals/WarningsLabel
 @onready var time_mode_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/TimeModeLabel
 @onready var food_hint_label: Label = $SurvivalPanel/Margin/Vitals/FoodHintLabel
@@ -25,6 +27,8 @@ func _ready() -> void:
 	SaveManager.status_changed.connect(_on_save_status)
 	PlayerVitals.vitals_changed.connect(update_vitals)
 	PlayerVitals.food_action.connect(_on_food_action)
+	HouseClimate.temperature_changed.connect(update_indoor_temperature)
+	HouseClimate.shelter_changed.connect(update_shelter)
 	food_feedback_timer.timeout.connect(food_status_label.hide)
 	GameTime.test_time_changed.connect(update_time_mode)
 
@@ -44,6 +48,16 @@ func _ready() -> void:
 	update_selected_slot(Inventory.selected_slot_index)
 	update_vitals(PlayerVitals.health, PlayerVitals.satiety, PlayerVitals.body_temperature)
 	update_time_mode(GameTime.test_time_enabled)
+	update_indoor_temperature(HouseClimate.indoor_temperature)
+	update_shelter(HouseClimate.player_inside)
+
+
+func update_indoor_temperature(temperature: float) -> void:
+	indoor_temperature_label.text = "Hus: " + ("%.1f" % temperature).replace(".", ",") + " °C"
+
+
+func update_shelter(inside: bool) -> void:
+	location_label.text = "Sted: Inne" if inside else "Sted: Ute"
 
 
 func update_vitals(health: float, satiety: float, body_temperature: float) -> void:

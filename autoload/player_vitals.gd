@@ -31,11 +31,16 @@ func _ready() -> void:
 
 
 func _on_minute_advanced() -> void:
-	simulate_minute(get_outdoor_effective_temperature(Weather.current_temperature, Weather.current_weather))
+	simulate_minute(get_player_ambient_temperature())
 
 
-# Exposed separately so a future shelter or heating system can supply its
-# own ambient temperature without rewriting the vitals simulation.
+func get_player_ambient_temperature() -> float:
+	if HouseClimate.player_inside:
+		return HouseClimate.indoor_temperature
+	return get_outdoor_effective_temperature(Weather.current_temperature, Weather.current_weather)
+
+
+# Wind and precipitation affect the player only when outside.
 func get_outdoor_effective_temperature(temperature: float, weather: String) -> float:
 	var exposure := 0.0
 	match weather:

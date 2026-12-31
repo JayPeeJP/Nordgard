@@ -142,6 +142,15 @@ value = 100.0
 layout_mode = 2
 text = "Kropp: 37,0 °C"
 
+[node name="LocationLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
+layout_mode = 2
+text = "Sted: Ute"
+
+[node name="IndoorTemperatureLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Hus: 10,0 °C"
+
 [node name="WarningsLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
 visible = false
 layout_mode = 2

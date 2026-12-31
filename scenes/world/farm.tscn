@@ -7,6 +7,8 @@
 [ext_resource type="PackedScene" uid="uid://c0iovnqsv5gcc" path="res://scenes/objects/farm_plot.tscn" id="7_slgxh"]
 [ext_resource type="PackedScene" uid="uid://kw0w8qd1ct57" path="res://scenes/objects/world_item.tscn" id="7_y42rm"]
 
+[ext_resource type="PackedScene" path="res://scenes/world/farm_house.tscn" id="8_house"]
+
 [node name="Farm" type="Node2D" unique_id=2005990462]
 metadata/_edit_vertical_guides_ = [576.0]
 
@@ -78,3 +80,7 @@ position = Vector2(596, 233)
 
 [node name="FarmPlot2" parent="." unique_id=807238357 instance=ExtResource("7_slgxh")]
 position = Vector2(550, 233)
+
+
+[node name="House" parent="." instance=ExtResource("8_house")]
+position = Vector2(795, 340)
