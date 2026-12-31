@@ -4,6 +4,11 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/travel_gate.tscn" id="2"]
 [ext_resource type="Texture2D" path="res://assets/items/icons/tree.png" id="3"]
 
+[ext_resource type="PackedScene" path="res://scenes/residents/village_resident.tscn" id="4"]
+[ext_resource type="Resource" path="res://data/residents/ingeborg.tres" id="5"]
+[ext_resource type="Resource" path="res://data/residents/olav.tres" id="6"]
+[ext_resource type="Resource" path="res://data/residents/sigrid.tres" id="7"]
+
 [sub_resource type="CircleShape2D" id="WellShape"]
 radius = 23.0
 
@@ -49,15 +54,24 @@ position = Vector2(390, 174)
 building_name = "Landhandel"
 roof_color = Color(0.37, 0.42, 0.26, 1)
 
+[node name="WorkSpot" type="Marker2D" parent="TradingHouse"]
+position = Vector2(0, 136)
+
 [node name="AssemblyHouse" parent="." instance=ExtResource("1")]
 position = Vector2(630, 160)
 building_name = "Grendehus"
 roof_color = Color(0.33, 0.39, 0.38, 1)
 
+[node name="WorkSpot" type="Marker2D" parent="AssemblyHouse"]
+position = Vector2(20, 140)
+
 [node name="Smithy" parent="." instance=ExtResource("1")]
 position = Vector2(843, 191)
 building_name = "Smedje"
 roof_color = Color(0.43, 0.26, 0.20, 1)
+
+[node name="WorkSpot" type="Marker2D" parent="Smithy"]
+position = Vector2(0, 139)
 
 [node name="Well" type="StaticBody2D" parent="."]
 position = Vector2(587, 369)
@@ -124,3 +138,46 @@ theme_override_font_sizes/font_size = 24
 horizontal_alignment = 1
 mouse_filter = 2
 text = "Nordgard bygd"
+
+[node name="RoutineSpots" type="Node2D" parent="."]
+
+[node name="IngeborgBreak" type="Marker2D" parent="RoutineSpots"]
+position = Vector2(445, 365)
+
+[node name="IngeborgEvening" type="Marker2D" parent="RoutineSpots"]
+position = Vector2(440, 455)
+
+[node name="OlavBreak" type="Marker2D" parent="RoutineSpots"]
+position = Vector2(756, 387)
+
+[node name="OlavEvening" type="Marker2D" parent="RoutineSpots"]
+position = Vector2(745, 465)
+
+[node name="SigridBreak" type="Marker2D" parent="RoutineSpots"]
+position = Vector2(680, 345)
+
+[node name="SigridEvening" type="Marker2D" parent="RoutineSpots"]
+position = Vector2(650, 465)
+
+[node name="Residents" type="Node2D" parent="."]
+
+[node name="Ingeborg" parent="Residents" node_paths=PackedStringArray("work_spot", "break_spot", "evening_spot") instance=ExtResource("4")]
+position = Vector2(390, 310)
+profile = ExtResource("5")
+work_spot = NodePath("../../TradingHouse/WorkSpot")
+break_spot = NodePath("../../RoutineSpots/IngeborgBreak")
+evening_spot = NodePath("../../RoutineSpots/IngeborgEvening")
+
+[node name="Olav" parent="Residents" node_paths=PackedStringArray("work_spot", "break_spot", "evening_spot") instance=ExtResource("4")]
+position = Vector2(843, 330)
+profile = ExtResource("6")
+work_spot = NodePath("../../Smithy/WorkSpot")
+break_spot = NodePath("../../RoutineSpots/OlavBreak")
+evening_spot = NodePath("../../RoutineSpots/OlavEvening")
+
+[node name="Sigrid" parent="Residents" node_paths=PackedStringArray("work_spot", "break_spot", "evening_spot") instance=ExtResource("4")]
+position = Vector2(650, 300)
+profile = ExtResource("7")
+work_spot = NodePath("../../AssemblyHouse/WorkSpot")
+break_spot = NodePath("../../RoutineSpots/SigridBreak")
+evening_spot = NodePath("../../RoutineSpots/SigridEvening")

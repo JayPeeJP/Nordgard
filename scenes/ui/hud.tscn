@@ -259,6 +259,48 @@ layout_mode = 1
 [node name="PreservationPanel" parent="." instance=ExtResource("4_preservation")]
 layout_mode = 1
 
+[node name="ResidentFeedback" type="PanelContainer" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 5
+anchor_left = 0.5
+anchor_right = 0.5
+offset_left = -250.0
+offset_top = 76.0
+offset_right = 250.0
+grow_horizontal = 2
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="ResidentFeedback"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_bottom = 8
+
+[node name="VBox" type="VBoxContainer" parent="ResidentFeedback/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="ResidentTitle" type="Label" parent="ResidentFeedback/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.89, 0.72, 1)
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ResidentMessage" type="Label" parent="ResidentFeedback/Margin/VBox"]
+layout_mode = 2
+mouse_filter = 2
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="ResidentFeedbackTimer" type="Timer" parent="."]
+wait_time = 5.0
+one_shot = true
+
 [node name="RestPanel" parent="." instance=ExtResource("5_rest")]
 layout_mode = 1
 
