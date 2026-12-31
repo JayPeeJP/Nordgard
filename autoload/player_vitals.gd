@@ -1,11 +1,14 @@
 extends Node
 
 signal vitals_changed(health: float, satiety: float, body_temperature: float)
+signal food_action(message: String, success: bool)
 
 # Prototype game-balance values, expressed per in-game minute.
 const MINUTES_PER_DAY := 1440.0
 const MAX_HEALTH := 100.0
 const MAX_SATIETY := 100.0
+# Do not waste a whole item when less than one point is missing.
+const MIN_EAT_DEFICIT := 1.0
 const NORMAL_BODY_TEMPERATURE := 37.0
 const MIN_BODY_TEMPERATURE := 29.0
 const MAX_BODY_TEMPERATURE := 41.0
@@ -78,11 +81,36 @@ func simulate_minute(ambient_temperature: float) -> void:
 		health = minf(MAX_HEALTH, health + RECOVERY_PER_DAY / MINUTES_PER_DAY)
 
 	# The prototype deliberately remains playable at zero health until
-	# food, shelter and death/recovery mechanics have been implemented.
+	# shelter and death/recovery mechanics have been implemented.
 	_emit_changed()
 
 
-# Food consumption will call this only after a food item is removed.
+# Consume one selected edible item. Planting remains a separate action.
+func eat_selected_food() -> bool:
+	var item: ItemData = Inventory.get_selected_item()
+	if item == null or not item.is_edible():
+		return _report_food_action("Velg en matvare først.", false)
+	if MAX_SATIETY - satiety < MIN_EAT_DEFICIT:
+		return _report_food_action("Du er allerede mett.", false)
+
+	var previous_satiety := satiety
+	# Check satiety before removing the item, then restore satiety only
+	# after the inventory mutation succeeds.
+	if not Inventory.remove_selected_item(1):
+		return _report_food_action("Du har ingen mat i valgt plass.", false)
+	add_satiety(item.satiety_restore)
+	var gained := satiety - previous_satiety
+	var amount := ("%.1f" % gained).trim_suffix(".0").replace(".", ",")
+	return _report_food_action("Spiste " + item.display_name.to_lower() + ": +" + amount + " metthet.", true)
+
+
+func _report_food_action(message: String, success: bool) -> bool:
+	print(message)
+	food_action.emit(message, success)
+	return success
+
+
+# Food consumption calls this only after a food item is removed.
 func add_satiety(amount: float) -> void:
 	if amount <= 0.0 or not is_finite(amount):
 		return

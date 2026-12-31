@@ -15,12 +15,17 @@ extends Control
 @onready var body_temperature_label: Label = $SurvivalPanel/Margin/Vitals/BodyTemperatureLabel
 @onready var warnings_label: Label = $SurvivalPanel/Margin/Vitals/WarningsLabel
 @onready var time_mode_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/TimeModeLabel
+@onready var food_hint_label: Label = $SurvivalPanel/Margin/Vitals/FoodHintLabel
+@onready var food_status_label: Label = $SurvivalPanel/Margin/Vitals/FoodStatusLabel
+@onready var food_feedback_timer: Timer = $FoodFeedbackTimer
 @onready var save_status_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/SaveStatusLabel
 
 
 func _ready() -> void:
 	SaveManager.status_changed.connect(_on_save_status)
 	PlayerVitals.vitals_changed.connect(update_vitals)
+	PlayerVitals.food_action.connect(_on_food_action)
+	food_feedback_timer.timeout.connect(food_status_label.hide)
 	GameTime.test_time_changed.connect(update_time_mode)
 
 	Inventory.inventory_changed.connect(update_inventory)
@@ -110,6 +115,9 @@ func update_tool(tool: ToolManager.Tool) -> void:
 
 func update_selected_slot(_index: int) -> void:
 	var item: ItemData = Inventory.get_selected_item()
+	food_hint_label.text = "F: Spis valgt mat"
+	if item != null and item.is_edible():
+		food_hint_label.text = "F: Spis " + item.display_name.to_lower() + " (+" + str(item.satiety_restore) + ")"
 	if item == null:
 		crop_label.text = "Valgt avling: Ingen"
 		return
@@ -122,3 +130,10 @@ func _on_save_status(message: String, success: bool) -> void:
 	save_status_label.text = message
 	save_status_label.modulate = Color.WHITE if success else Color(1.0, 0.65, 0.55)
 	save_status_label.show()
+
+
+func _on_food_action(message: String, success: bool) -> void:
+	food_status_label.text = message
+	food_status_label.modulate = Color(0.77, 1.0, 0.77) if success else Color(1.0, 0.72, 0.52)
+	food_status_label.show()
+	food_feedback_timer.start()

@@ -124,6 +124,17 @@ func remove_item(item_id: String, amount: int = 1) -> bool:
 	return true
 
 
+# Consume only the selected stack, never silently take from another slot.
+func remove_selected_item(amount: int = 1) -> bool:
+	var slot := get_selected_slot()
+	if slot == null or amount <= 0 or slot.amount < amount:
+		return false
+
+	_remove_from_slot(selected_slot_index, slot.item.item_id, amount)
+	_notify_inventory_changed()
+	return true
+
+
 func select_slot(index: int) -> void:
 	if index < 0 or index >= MAX_SLOTS:
 		return

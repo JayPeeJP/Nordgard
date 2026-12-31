@@ -9,4 +9,6 @@ item_id = "carrot"
 display_name = "Gulrot"
 max_stack = 20
 icon = ExtResource("1_cmqf5")
+item_type = 3
+satiety_restore = 6.0
 metadata/_custom_type_script = "uid://c5ndfpwokovqg"
