@@ -10,7 +10,12 @@ extends Control
 @onready var crop_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/CropLabel
 
 
+@onready var save_status_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/SaveStatusLabel
+
+
 func _ready() -> void:
+	SaveManager.status_changed.connect(_on_save_status)
+
 	Inventory.inventory_changed.connect(update_inventory)
 	GameTime.time_changed.connect(update_time)
 	Weather.weather_changed.connect(update_weather)
@@ -85,3 +90,9 @@ func update_selected_slot(_index: int) -> void:
 
 	var crop_data: Dictionary = CropManager.get_crop_data_by_item_id(item.item_id)
 	crop_label.text = "Valgt avling: " + (str(crop_data["name"]) if not crop_data.is_empty() else "Ingen")
+
+
+func _on_save_status(message: String, success: bool) -> void:
+	save_status_label.text = message
+	save_status_label.modulate = Color.WHITE if success else Color(1.0, 0.65, 0.55)
+	save_status_label.show()

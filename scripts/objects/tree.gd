@@ -1,3 +1,4 @@
+class_name FarmTree
 extends StaticBody2D
 
 const WORLD_ITEM_SCENE := preload(
