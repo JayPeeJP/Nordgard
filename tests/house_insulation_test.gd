@@ -173,7 +173,7 @@ func run_tests() -> void:
 	var saved_house := HouseClimate.capture_state()
 	check(SaveManager.save_game(test_path), "Save quality and burning stove indoors")
 	var saved := SaveManager._read_data(test_path)
-	check(saved["version"] == 7 and saved["house"]["condition"] == 42.5 and saved["house"]["insulation"] == 81.5, "Version 7 serializes quality")
+	check(saved["version"] == 8 and saved["house"]["condition"] == 42.5 and saved["house"]["insulation"] == 81.5, "Version 8 serializes quality")
 	set_house(0.0, 0.0, 0.0, 0, true)
 	check(await SaveManager.load_game(test_path), "Load quality save")
 	farm = get_tree().current_scene as Node2D
@@ -198,7 +198,7 @@ func run_tests() -> void:
 		var missing := saved.duplicate(true)
 		missing["house"].erase(key)
 		write_json(missing)
-		check(not await SaveManager.load_game(test_path), "Reject missing version 7 " + key)
+		check(not await SaveManager.load_game(test_path), "Reject missing version 8 " + key)
 	var template := load(SaveManager.FARM_PATH).instantiate() as Node2D
 	var non_finite := saved.duplicate(true)
 	non_finite["house"]["condition"] = NAN
@@ -223,7 +223,7 @@ func run_tests() -> void:
 	check(HouseClimate.fuel_minutes == 187 and HouseClimate.indoor_temperature == 15.5 and HouseClimate.player_inside, "Version 4 keeps heat, fuel and shelter")
 	check(player.global_position.is_equal_approx(saved_position), "Version 4 player position preserved")
 	check(SaveManager.save_game(test_path), "Version 4 upgrades")
-	check(SaveManager._read_data(test_path)["version"] == 7 and SaveManager._read_data(test_path + ".bak")["version"] == 4, "Version 4 backup retained")
+	check(SaveManager._read_data(test_path)["version"] == 8 and SaveManager._read_data(test_path + ".bak")["version"] == 4, "Version 4 backup retained")
 	DirAccess.remove_absolute(test_path + ".bak")
 	legacy["house"].erase("fuel_minutes")
 	write_json(legacy)

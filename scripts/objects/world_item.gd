@@ -67,6 +67,7 @@ func update_visual() -> void:
 		return
 
 	sprite.texture = item_data.icon if item_data != null else null
+	sprite.modulate = item_data.icon_tint if item_data != null else Color.WHITE
 	if sprite.texture == null:
 		return
 

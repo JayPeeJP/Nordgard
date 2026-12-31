@@ -242,6 +242,8 @@ Initial gameplay balance (not real-world shelf-life advice):
 | --- | --- | --- |
 | Potato | 14 game days | 56 game days |
 | Carrot | 7 game days | 28 game days |
+| Dried potato | up to 60 game days | up to 240 game days |
+| Dried carrot | up to 45 game days | up to 180 game days |
 
 Food on the ground ages at the carried rate, twice as fast when outdoor
 temperature exceeds 20 °C. The cool cellar uses a constant quarter-rate
@@ -252,22 +254,46 @@ age. Consumption and transfers take the oldest part of the selected stack
 first; the hotbar tooltip and cellar label show the oldest lot's projected
 remaining days, rounded up. Spoiled food is removed automatically and is
 unavailable to eat or plant. Inventory and cellar losses give HUD feedback;
-ground losses simply disappear. No offline aging, preservation recipes,
-cooking, rotten-food items or temperature simulation inside the cellar yet.
+ground losses simply disappear. No offline aging, cooking, rotten-food items or temperature simulation
+inside the cellar yet.
 
 For testing, save first, then briefly use T to advance time rapidly. Test
 transfers, mixture of old and fresh food, full inventory, spoilage, and F5/F9.
 Return to normal time before continuing the game.
 
+## Drying food for winter
+
+Light the house stove (select wood and press E at the stove). Approach the
+drying rack between the cellar hatch and stove; press E. Choose raw potatoes
+or carrots in the hotbar and click "Tørk 1" or "Tørk opptil 10". One batch
+takes 120 **heated** game minutes and uses the existing stove fuel; no
+additional wood is consumed beyond normal burning. The last burning minute
+counts. If the stove goes out, drying pauses and resumes on relighting.
+The process continues while the player is outside. A full stove does not
+speed up drying.
+
+One raw item makes one dried item. The recipe keeps the fraction of remaining
+freshness (after the last processing minute), rounded down to whole freshness
+units, and multiplies by the dried item's larger shelf-life budget. It never
+starts old food at 100% freshness. Raw food ages at its normal carried rate
+while on the rack, even when paused; only still-fresh lots finish. Finished
+food also ages until collected. Raw food can be returned at any time; a
+partial collection leaves the rest of the batch on the rack with its progress.
+A full inventory leaves the rack unchanged. The dried foods are separate
+items, marked T in the hotbar and tinted, edible with F (8 satiety for dried
+potato, 5 for dried carrot) but not plantable. Store them in the cellar to
+extend shelf life further. This is a simplified gameplay model, not actual
+food processing guidance; salting, smoking, cooking and specialized
+ingredients are deferred until additional food sources exist.
+
 ## Next priorities
 
 Eating selected food, nutrition, farmhouse shelter, wood heating, weather
 wear/heat transfer, and paid house repairs and insulation upgrades are now
-implemented. Replanting requires tilling again. Food storage and per-lot
-spoilage now support preparation for winter.
+implemented. Replanting requires tilling again. Food storage, per-lot spoilage and drying now support preparation for winter.
 
-1. Food preservation (drying/salting and longer-term winter supplies).
-2. Sleep/rest and survival failure/recovery flow.
+1. Sleep, rest and exhaustion.
+2. Survival failure/recovery flow.
 3. First playable winter: balance resources, weather, food and fuel.
 4. Small village, relationships, trade and support for NPCs after the farm
    survival loop is stable.

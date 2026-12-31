@@ -59,6 +59,8 @@ const WEATHER_EXPOSURE := {
 var indoor_temperature: float = 10.0
 var player_inside: bool = false
 var fuel_minutes: int = 0
+# Transient information for systems running after this minute's fuel burn.
+var last_minute_was_burning: bool = false
 var house_condition: float = START_CONDITION
 var insulation: float = START_INSULATION
 
@@ -70,6 +72,7 @@ func _ready() -> void:
 
 
 func _on_minute_advanced() -> void:
+	last_minute_was_burning = is_burning()
 	simulate_minute(Weather.current_temperature, Weather.current_weather)
 
 
@@ -263,6 +266,7 @@ func restore_state(data: Dictionary) -> void:
 	player_inside = bool(data["player_inside"])
 	# Schema 3 did not have a stove. An old house is unlit, not refueled.
 	fuel_minutes = int(data.get("fuel_minutes", 0))
+	last_minute_was_burning = false
 	# Older house saves initialize the new quality fields to the same starting house.
 	house_condition = float(data.get("condition", START_CONDITION))
 	insulation = float(data.get("insulation", START_INSULATION))

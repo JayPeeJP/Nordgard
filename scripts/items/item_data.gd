@@ -20,6 +20,8 @@ enum ToolType {
 @export var display_name: String = ""
 @export var max_stack: int = 99
 @export var icon: Texture2D
+@export var icon_tint: Color = Color.WHITE
+@export var preserved: bool = false
 @export var item_type: ItemType = ItemType.RESOURCE
 @export var tool_type: ToolType = ToolType.NONE
 
