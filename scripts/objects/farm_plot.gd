@@ -1,3 +1,4 @@
+class_name FarmPlot
 extends StaticBody2D
 
 
@@ -158,14 +159,17 @@ func plant_crop(
 		crop.free()
 		return
 
+	attach_crop(crop)
+	print(crop_name, " plantet.")
+
+
+# Also used when restoring a crop, without spending another seed.
+func attach_crop(crop: Crop) -> void:
 	crop.farm_plot = self
 	crop.harvested.connect(_on_crop_harvested)
 	crop.cleared.connect(_on_crop_cleared)
-
 	current_crop = crop
 	$CropPosition.add_child(crop)
-
-	print(crop_name, " plantet.")
 
 
 func print_soil_status() -> void:

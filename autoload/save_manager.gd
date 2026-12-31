@@ -1,0 +1,408 @@
+extends Node
+
+signal status_changed(message: String, success: bool)
+
+const SAVE_VERSION := 1
+const SAVE_PATH := "user://nordgard_save.json"
+const FARM_PATH := "res://scenes/world/farm.tscn"
+const WORLD_ITEM_PATH := "res://scenes/objects/world_item.tscn"
+const MAX_SAVE_BYTES := 4 * 1024 * 1024
+const WEATHER_TYPES := ["Klart", "Regn", "Overskyet", "Storm", "Snø", "Snøstorm"]
+
+var _busy := false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if _busy or not is_farm(get_tree().current_scene):
+		return
+	if event.is_action_pressed("save_game"):
+		get_viewport().set_input_as_handled()
+		save_game()
+	elif event.is_action_pressed("load_game"):
+		get_viewport().set_input_as_handled()
+		load_game()
+
+
+func is_farm(scene: Node) -> bool:
+	return is_instance_valid(scene) and scene.scene_file_path == FARM_PATH
+
+
+func _report(message: String, success: bool) -> bool:
+	print("SaveManager: ", message)
+	status_changed.emit(message, success)
+	return success
+
+
+func save_game(path: String = SAVE_PATH) -> bool:
+	if _busy or not is_farm(get_tree().current_scene):
+		return false
+	var farm := get_tree().current_scene
+	var data := capture_state(farm)
+	var packed := load(FARM_PATH) as PackedScene
+	if packed == null:
+		return _report("Kunne ikke kontrollere gården.", false)
+	var template := packed.instantiate()
+	if template == null:
+		return _report("Kunne ikke kontrollere gården.", false)
+	var valid := validate_state(data, template)
+	var previous := _read_data(path)
+	var previous_valid := validate_state(previous, template)
+	template.free()
+	if previous.has("version") and previous["version"] != SAVE_VERSION:
+		return _report("Lagringen har en ukjent versjon.", false)
+	if not valid:
+		return _report("Kunne ikke lagre ugyldig spilltilstand.", false)
+	var text := JSON.stringify(data, "\t")
+	if text.to_utf8_buffer().size() > MAX_SAVE_BYTES:
+		return _report("Lagringen er for stor.", false)
+	var temp_path := path + ".tmp"
+	var file := FileAccess.open(temp_path, FileAccess.WRITE)
+	if file == null:
+		return _report("Kunne ikke åpne lagringsfilen.", false)
+	file.store_string(text)
+	file.flush()
+	var write_error := file.get_error()
+	file.close()
+	if write_error != OK:
+		DirAccess.remove_absolute(temp_path)
+		return _report("Kunne ikke skrive lagringsfilen.", false)
+
+	# Keep the last valid save as a backup. Never replace a valid backup
+	# with a corrupt primary (e.g. after recovery). If replacement fails,
+	# leave the old save available, or recover the backup on the next load.
+	var backup := path + ".bak"
+	if previous_valid:
+		if DirAccess.rename_absolute(path, backup) != OK:
+			DirAccess.remove_absolute(temp_path)
+			return _report("Kunne ikke sikkerhetskopiere lagringen.", false)
+	if DirAccess.rename_absolute(temp_path, path) != OK:
+		if previous_valid and FileAccess.file_exists(backup):
+			DirAccess.rename_absolute(backup, path)
+		DirAccess.remove_absolute(temp_path)
+		return _report("Lagringen mislyktes.", false)
+	return _report("Spillet er lagret.", true)
+
+
+func _read_data(path: String) -> Dictionary:
+	if not FileAccess.file_exists(path):
+		return {}
+	var file := FileAccess.open(path, FileAccess.READ)
+	if file == null:
+		return {}
+	if file.get_length() > MAX_SAVE_BYTES:
+		file.close()
+		return {}
+	var json := JSON.new()
+	var error := json.parse(file.get_as_text())
+	file.close()
+	if error != OK or not json.data is Dictionary:
+		return {}
+	return json.data
+
+
+func load_game(path: String = SAVE_PATH) -> bool:
+	if _busy:
+		return false
+	if not is_farm(get_tree().current_scene):
+		return _report("Ingen aktiv gård å laste inn.", false)
+	var packed := load(FARM_PATH) as PackedScene
+	if packed == null:
+		return _report("Kunne ikke laste gården.", false)
+	var template := packed.instantiate()
+	if template == null:
+		return _report("Kunne ikke opprette gården.", false)
+
+	var data := _read_data(path)
+	var loaded_backup := false
+	# Do not overwrite or mutate an active game if the save is malformed.
+	# Future save versions must not silently fall back to an older save.
+	if data.has("version") and data["version"] != SAVE_VERSION:
+		template.free()
+		return _report("Lagringen har en ukjent versjon.", false)
+	if not validate_state(data, template):
+		data = _read_data(path + ".bak")
+		loaded_backup = true
+		if not validate_state(data, template):
+			template.free()
+			if not FileAccess.file_exists(path) and not FileAccess.file_exists(path + ".bak"):
+				return _report("Ingen lagret spillfil.", false)
+			return _report("Lagringen er ugyldig eller skadet.", false)
+	template.free()
+
+	_busy = true
+	var was_processing := GameTime.is_processing()
+	GameTime.set_process(false)
+	var error := get_tree().change_scene_to_packed(packed)
+	if error != OK:
+		GameTime.set_process(was_processing)
+		_busy = false
+		return _report("Kunne ikke laste gården.", false)
+	await get_tree().scene_changed
+	var farm := get_tree().current_scene
+	_restore_state(farm, data)
+	GameTime.set_process(was_processing)
+	_busy = false
+	return _report("Sikkerhetskopi lastet." if loaded_backup else "Spillet er lastet.", true)
+
+
+func capture_state(farm: Node) -> Dictionary:
+	var slots: Array = []
+	for slot in Inventory.slots:
+		if slot == null or slot.is_empty():
+			slots.append(null)
+		else:
+			slots.append({"item_id": slot.item.item_id, "amount": slot.amount})
+
+	var plots := {}
+	var trees := {}
+	var items: Array = []
+	for child in farm.get_children():
+		if child.is_queued_for_deletion():
+			continue
+		if child is FarmPlot:
+			var crop_data = null
+			var crop: Crop = child.current_crop
+			if is_instance_valid(crop) and not crop.is_queued_for_deletion():
+				crop_data = {
+					"item_id": crop.harvest_item_id,
+					"planted_day": crop.planted_day,
+					"last_processed_day": crop.last_processed_day,
+					"health": crop.crop_health,
+					"dry_stress_days": crop.dry_stress_days,
+					"wet_stress_days": crop.wet_stress_days,
+					"state": int(crop.state)
+				}
+			plots[String(child.name)] = {
+				"soil_state": int(child.soil_state),
+				"soil_moisture": child.soil_moisture,
+				"last_weather_day": child.last_weather_day,
+				"crop": crop_data
+			}
+		elif child is FarmTree and child.health > 0:
+			trees[String(child.name)] = child.health
+		elif child is WorldItem and child.amount > 0 and child.item_data != null:
+			items.append({
+				"item_id": child.item_data.item_id,
+				"amount": child.amount,
+				"position": _encode_position(child.global_position)
+			})
+
+	var player := farm.get_node("Player") as Node2D
+	return {
+		"version": SAVE_VERSION,
+		"scene": FARM_PATH,
+		"player_position": _encode_position(player.global_position),
+		"time": {
+			"day": GameTime.day,
+			"hour": GameTime.hour,
+			"minute": GameTime.minute,
+			"year": GameTime.year,
+			"total_day": GameTime.total_day,
+			"days_per_season": GameTime.days_per_season
+		},
+		"weather": {
+			"type": Weather.current_weather,
+			"temperature": Weather.current_temperature,
+			"target_temperature": Weather.target_temperature,
+			"days_remaining": Weather.weather_days_remaining
+		},
+		"inventory": {"slots": slots, "selected_slot": Inventory.selected_slot_index},
+		"plots": plots,
+		"trees": trees,
+		"world_items": items
+	}
+
+
+func _encode_position(value: Vector2) -> Array:
+	return [value.x, value.y]
+
+
+func _decode_position(value: Array) -> Vector2:
+	return Vector2(float(value[0]), float(value[1]))
+
+
+func _number(value: Variant, lower: float, upper: float) -> bool:
+	return (value is int or value is float) and is_finite(float(value)) and float(value) >= lower and float(value) <= upper
+
+
+func _integer(value: Variant, lower: int, upper: int) -> bool:
+	return _number(value, lower, upper) and floor(float(value)) == float(value)
+
+
+func _position(value: Variant) -> bool:
+	return value is Array and value.size() == 2 and _number(value[0], -10000000, 10000000) and _number(value[1], -10000000, 10000000)
+
+
+func _item(value: Variant) -> ItemData:
+	if not value is String:
+		return null
+	return ItemDatabase.get_item(value)
+
+
+# Validate all fields before replacing the running scene. JSON numbers
+# decode as floats, so integer fields are checked and explicitly converted.
+func validate_state(data: Dictionary, template: Node) -> bool:
+	if data.get("version") != SAVE_VERSION or data.get("scene") != FARM_PATH or not _position(data.get("player_position")):
+		return false
+	for key in ["time", "weather", "inventory", "plots", "trees"]:
+		if not data.get(key) is Dictionary:
+			return false
+	if not data.get("world_items") is Array:
+		return false
+
+	var time: Dictionary = data["time"]
+	if not _integer(time.get("days_per_season"), 1, 365) or not _integer(time.get("year"), 1, 1000000):
+		return false
+	var year_length := int(time["days_per_season"]) * 4
+	if not _integer(time.get("day"), 1, year_length) or not _integer(time.get("hour"), 0, 23) or not _integer(time.get("minute"), 0, 59):
+		return false
+	if not _integer(time.get("total_day"), 1, 1460000000):
+		return false
+	var total := int(time["total_day"])
+	if total != (int(time["year"]) - 1) * year_length + int(time["day"]):
+		return false
+
+	var weather: Dictionary = data["weather"]
+	if not weather.get("type") in WEATHER_TYPES or not _number(weather.get("temperature"), -100, 100) or not _number(weather.get("target_temperature"), -100, 100) or not _integer(weather.get("days_remaining"), 0, 365):
+		return false
+
+	var inventory: Dictionary = data["inventory"]
+	var slots = inventory.get("slots")
+	if not slots is Array or slots.size() != Inventory.MAX_SLOTS or not _integer(inventory.get("selected_slot"), 0, Inventory.MAX_SLOTS - 1):
+		return false
+	for slot in slots:
+		if slot == null:
+			continue
+		if not slot is Dictionary:
+			return false
+		var item := _item(slot.get("item_id"))
+		if item == null or not _integer(slot.get("amount"), 1, item.max_stack):
+			return false
+
+	var plots: Dictionary = data["plots"]
+	var trees: Dictionary = data["trees"]
+	# Stable scene node names identify the static objects in version 1.
+	# Reject unknown/missing plots rather than silently discarding crops.
+	var plot_names: Array[String] = []
+	var tree_names: Array[String] = []
+	for child in template.get_children():
+		if child is FarmPlot:
+			plot_names.append(String(child.name))
+		elif child is FarmTree:
+			tree_names.append(String(child.name))
+	if plots.size() != plot_names.size():
+		return false
+	for name in plots:
+		if not name in plot_names or not plots[name] is Dictionary:
+			return false
+		var plot: Dictionary = plots[name]
+		if not _integer(plot.get("soil_state"), 0, FarmPlot.SoilState.size() - 1) or not _number(plot.get("soil_moisture"), 0, 100) or not _integer(plot.get("last_weather_day"), 1, total):
+			return false
+		if not plot.has("crop"):
+			return false
+		var crop = plot["crop"]
+		if crop != null:
+			if not crop is Dictionary or plot["soil_state"] != FarmPlot.SoilState.TILLED:
+				return false
+			if _item(crop.get("item_id")) == null or CropManager.get_crop_data_by_item_id(crop["item_id"]).is_empty():
+				return false
+			if not _integer(crop.get("planted_day"), 1, total) or not _integer(crop.get("last_processed_day"), int(crop["planted_day"]), total):
+				return false
+			if not _number(crop.get("health"), 0, 100) or not _integer(crop.get("state"), 0, Crop.State.size() - 1):
+				return false
+			if not _integer(crop.get("dry_stress_days"), 0, total) or not _integer(crop.get("wet_stress_days"), 0, total):
+				return false
+	for name in trees:
+		if not name in tree_names:
+			return false
+		var tree := template.get_node(NodePath(name)) as FarmTree
+		if not _integer(trees[name], 1, tree.health):
+			return false
+	var items: Array = data["world_items"]
+	if items.size() > 10000:
+		return false
+	for item in items:
+		if not item is Dictionary or _item(item.get("item_id")) == null or not _integer(item.get("amount"), 1, 2147483647) or not _position(item.get("position")):
+			return false
+	return true
+
+
+func _restore_state(farm: Node, data: Dictionary) -> void:
+	var time: Dictionary = data["time"]
+	GameTime.days_per_season = int(time["days_per_season"])
+	GameTime.day = int(time["day"])
+	GameTime.hour = int(time["hour"])
+	GameTime.minute = int(time["minute"])
+	GameTime.year = int(time["year"])
+	GameTime.total_day = int(time["total_day"])
+	GameTime._timer = 0.0
+
+	var weather: Dictionary = data["weather"]
+	Weather.current_weather = weather["type"]
+	Weather.current_temperature = float(weather["temperature"])
+	Weather.target_temperature = float(weather["target_temperature"])
+	Weather.weather_days_remaining = int(weather["days_remaining"])
+
+	var inventory: Dictionary = data["inventory"]
+	Inventory.slots.fill(null)
+	for i in range(Inventory.MAX_SLOTS):
+		var slot = inventory["slots"][i]
+		if slot != null:
+			Inventory.slots[i] = InventorySlot.new(ItemDatabase.get_item(slot["item_id"]), int(slot["amount"]))
+	Inventory.select_slot(int(inventory["selected_slot"]))
+	Inventory.inventory_changed.emit()
+
+	var player := farm.get_node("Player") as CharacterBody2D
+	player.global_position = _decode_position(data["player_position"])
+	player.velocity = Vector2.ZERO
+
+	# Start from a fresh farm, remove its default drops, and restore the
+	# exact saved survivors and drops (including partially collected items).
+	for child in farm.get_children():
+		if child is FarmTree:
+			var tree_id := String(child.name)
+			if data["trees"].has(tree_id):
+				child.health = int(data["trees"][tree_id])
+			else:
+				farm.remove_child(child)
+				child.queue_free()
+		elif child is WorldItem:
+			farm.remove_child(child)
+			child.queue_free()
+		elif child is FarmPlot:
+			_restore_plot(child, data["plots"][String(child.name)])
+	var world_item_scene := load(WORLD_ITEM_PATH) as PackedScene
+	for item in data["world_items"]:
+		var world_item := world_item_scene.instantiate() as WorldItem
+		world_item.setup(ItemDatabase.get_item(item["item_id"]), int(item["amount"]))
+		farm.add_child(world_item)
+		world_item.global_position = _decode_position(item["position"])
+
+	# Do not emit a day or season change here: loading must not age crops,
+	# generate new weather, or advance the calendar.
+	GameTime.time_changed.emit(GameTime.day, GameTime.hour, GameTime.minute)
+	Weather.weather_changed.emit(Weather.current_weather, Weather.current_temperature)
+
+
+func _restore_plot(plot: FarmPlot, data: Dictionary) -> void:
+	plot.soil_state = int(data["soil_state"]) as FarmPlot.SoilState
+	plot.soil_moisture = float(data["soil_moisture"])
+	# The saved day has already been processed. Refreshing HUD weather
+	# must not apply a second moisture or growth update.
+	plot.last_weather_day = GameTime.total_day
+	plot.update_visual()
+	var crop_data = data["crop"]
+	if crop_data == null:
+		return
+	var registry: Dictionary = CropManager.get_crop_data_by_item_id(crop_data["item_id"])
+	var scene := load(registry["scene_path"]) as PackedScene
+	var crop := scene.instantiate() as Crop
+	plot.attach_crop(crop)
+	# Crop._ready sets today's planting date, so restore only after attach.
+	crop.planted_day = int(crop_data["planted_day"])
+	crop.last_processed_day = int(crop_data["last_processed_day"])
+	crop.crop_health = float(crop_data["health"])
+	crop.dry_stress_days = int(crop_data["dry_stress_days"])
+	crop.wet_stress_days = int(crop_data["wet_stress_days"])
+	crop.state = int(crop_data["state"]) as Crop.State
+	crop.update_visual()

@@ -62,3 +62,15 @@ text = "Verktøy: Ingen"
 
 [node name="CropLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer" unique_id=364158722]
 layout_mode = 2
+
+
+[node name="SaveHintLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "F5: Lagre | F9: Last"
+
+[node name="SaveStatusLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+autowrap_mode = 2
