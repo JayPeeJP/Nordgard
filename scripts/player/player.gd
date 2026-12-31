@@ -36,6 +36,8 @@ func interact() -> void:
 	for body in interaction_area.get_overlapping_bodies():
 		if body == self or body.is_queued_for_deletion():
 			continue
+		if body is FoodStorageStation and not body.can_use():
+			continue
 		var distance := global_position.distance_squared_to(body.global_position)
 
 		if body is WorldItem:

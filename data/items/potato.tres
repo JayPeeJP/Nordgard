@@ -11,4 +11,5 @@ max_stack = 20
 icon = ExtResource("1_8nc4e")
 item_type = 3
 satiety_restore = 10.0
+shelf_life_days = 14
 metadata/_custom_type_script = "uid://c5ndfpwokovqg"

@@ -40,3 +40,6 @@ func set_slot(slot: InventorySlot) -> void:
 	tooltip_text = slot.item.display_name
 	if slot.item.is_edible():
 		tooltip_text += "\nMat: +" + str(slot.item.satiety_restore) + " metthet (F)"
+
+	if slot.item.is_perishable():
+		tooltip_text += "\nEldste parti: opptil %d dager i sekken" % slot.remaining_days()
