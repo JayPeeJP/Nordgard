@@ -22,8 +22,14 @@
   log. Refuel the same way while burning. The HUD shows the remaining burn time.
 - The house HUD shows condition, insulation and the current relative heat
   transfer (Varmetap). Condition decreases gradually as time passes.
+- **E** at the workbench to the right of the exterior house door: open the
+  maintenance menu. Select repair or insulation upgrade with the displayed
+  wood cost. Enter activates the focused button; E/Escape or walking away
+  closes the panel. No specific hotbar selection is required.
+- After harvesting or clearing dead/rotten crops, select the hoe and press E
+  on the plot before sowing again. Moisture remains unchanged.
 - **F5 / F9:** save/load, including survival stats, house state, remaining
-  stove fuel and house quality. Versions 1–4 remain loadable; see [save-system.md](save-system.md).
+  stove fuel and house quality. Versions 1–5 remain loadable; see [save-system.md](save-system.md).
 
 ## Balance and scope
 
@@ -81,12 +87,15 @@ No fuel is taken from other hotbar slots; empty, wrong-item or full-stove
 interactions leave inventory unchanged. The first log lights the fire.
 The orange firebox and HUD countdown switch off when the last minute burns.
 
-The stove burns one minute's fuel per game minute and adds 0.15 °C of heat
-per minute on top of normal thermal exchange. The room warms gradually.
-It keeps burning while the player is outdoors, and loses heat naturally
-once fuel runs out. There is no automatic thermostat or extinguish action
-yet; avoid excessive firing on warm days. These are provisional game values
-centralized in HouseClimate. Test-time mode can burn through one log in
+The stove burns one minute's fuel per game minute, adding up to 0.15 °C of
+heat per minute on top of normal thermal exchange. A simple draft/ventilation
+model tapers the useful heat linearly from 22 °C to zero at 30 °C, so constant
+firing cannot cause extreme indoor heat. Outdoor air can still heat the room
+above 30 °C; the stove does not cool it artificially. Fuel keeps burning at
+the same rate even when heat output is reduced. It burns while the player is
+outdoors, and the room loses heat naturally once fuel runs out. There is no
+manual extinguish action yet. These are provisional game values centralized
+in HouseClimate. Test-time mode can burn through one log in
 about 0.24 real seconds; switch to normal time when testing the countdown.
 House quality now changes the rate of heat loss, so a well-insulated home
 needs less firing to maintain the same warmth. Each log still burns for four
@@ -106,10 +115,10 @@ day):
 | Storm | 1.00 | 0.70 |
 | Blizzard | 1.40 | 1.00 |
 
-Insulation is a separate 0–100 rating, which remains fixed until future
-upgrades. Damage increases leakage even when insulation materials are unchanged.
-At zero condition the prototype cabin remains usable; collapse, visible damage,
-repair materials and upgrades are deferred. There is no free repair input.
+Insulation is a separate 0–100 rating, which remains fixed unless upgraded
+by the player. Damage increases leakage even when insulation materials are
+unchanged. At zero condition the prototype cabin remains usable; collapse
+and visible damage are still deferred.
 
 The relative heat-transfer multiplier is the product of three factors:
 
@@ -119,20 +128,54 @@ The relative heat-transfer multiplier is the product of three factors:
 
 Each game minute, move the indoor air toward the outdoor air by the
 multiplier divided by the base thermal response (clamped to at most 1),
-then add the stove heat if fuel was present at the start of that minute.
+then add the temperature-limited stove heat if fuel was present at the start
+of that minute.
 Apply that minute's weather wear to condition afterwards. The HUD displays
 the current multiplier relative to the prior calm-weather baseline (×1.00).
 A higher value means faster heat exchange, both winter heat loss and summer
 heat gain. With full quality the calm multiplier is ×0.48; at zero quality
 it is ×2.56, and in a blizzard can reach ×4.22. The stove itself continues
-to burn at the same rate, with the possibility of overheating a well-insulated
-house if fueled for too long.
+to burn at the same rate, though useful room heating tapers at warm
+temperatures to prevent extreme stove-induced overheating.
 
 Condition can reach zero but never become negative. Wear continues when
 the player is outdoors or the stove is off. Weather-change and HUD refresh
 signals only recalculate display data; they do not age the house. Values and
-formula are provisional game balance in HouseClimate. Bounded setters are
-ready for the next material-cost repair/upgrade system.
+formula are provisional game balance in HouseClimate.
+
+## House repairs and insulation upgrades
+
+A small workbench to the right of the outside door is the maintenance interaction
+point. Approach and press E. The menu shows current condition, insulation,
+wood available and the cost of each option. Choose with mouse or keyboard.
+The clock continues to run; walking away closes the menu. It cannot be
+opened through the wall or used remotely.
+
+| Action | Full gain | Full cost |
+|---|---:|---:|
+| Repair | 15 condition percentage points | 3 wood |
+| Insulation upgrade | 10 insulation percentage points | 5 wood |
+
+The final smaller gain is priced proportionally to the displayed gain,
+rounded up to a whole wood item. A repair requires at least 1 percentage
+point of missing condition so minute-by-minute tiny wear does not waste wood.
+At maximum insulation no upgrade is offered. Unaffordable actions are
+disabled and always revalidated at purchase. Costs use all wood stacks,
+with the selected wood stack first if relevant; no other item is consumed.
+Successful repairs do not increase insulation and successful upgrades do not
+repair the building. Neither action heats the room or replenishes the stove.
+The existing wood resource is temporarily used for both fuel and building
+materials; later material types and visual building upgrades can be added.
+No other tools or materials are required in this prototype.
+
+## Replanting the farm
+
+Each normal or overripe harvest, failed zero-yield harvest, or clearing a
+dead/rotten crop returns the plot to UNTILLED and restores the unprepared
+visual. The player must select the hoe and use E again before planting a new
+crop. Attempts to sow before tilling cannot spend a seed. Soil moisture and
+weather history are preserved, and other plots are unaffected. A growing crop
+that is not yet ready for harvest does not reset soil.
 
 ## Validation
 
@@ -143,6 +186,8 @@ godot --headless --path . res://tests/food_consumption_test.tscn
 godot --headless --path . res://tests/house_test.tscn
 godot --headless --path . res://tests/stove_test.tscn
 godot --headless --path . res://tests/house_insulation_test.tscn
+godot --headless --path . res://tests/gameplay_fixes_test.tscn
+godot --headless --path . res://tests/house_maintenance_test.tscn
 godot --headless --path . res://tests/save_system_test.tscn
 godot --headless --path . res://tests/smoke_test.tscn
 ```
@@ -173,17 +218,24 @@ unchanged. Compare calm weather with rain and storms: Varmetap should rise
 in rough weather. Return to normal time, light the stove and observe the
 indoor temperature. F5/F9 restores quality and fuel exactly. The automated
 insulation test also compares good and leaky houses with identical fuel and
-weather and verifies all weather wear rates. Repair/upgrade actions will arrive
-in the next milestone.
+weather and verifies all weather wear rates.
+
+Approach the maintenance workbench on the right side of the front door,
+open it with E, repair and upgrade. Verify the indicated wood count and
+quality update, and the heat-loss multiplier decreases. Try with insufficient
+wood and at maximum quality. Save/reload, then check that the purchases and
+remaining wood persist. Close with E/Esc or walk away. The gameplay fixes
+test verifies continuous firing remains bounded and that repeat planting
+requires another hoe pass, including after saving and loading.
 
 ## Next priorities
 
-Eating selected food, nutrition, farmhouse shelter, wood heating, condition,
-insulation and weather-dependent heat transfer are now implemented.
+Eating selected food, nutrition, farmhouse shelter, wood heating, weather
+wear/heat transfer, and paid house repairs and insulation upgrades are now
+implemented. Replanting requires tilling again.
 
-1. Repair and upgrade system with material costs.
-2. Food storage, spoilage and preservation for winter.
-3. Sleep/rest and survival failure/recovery flow.
-4. First playable winter: balance resources, weather, food and fuel.
-5. Small village, relationships, trade and support for NPCs after the farm
+1. Food storage, spoilage and preservation for winter.
+2. Sleep/rest and survival failure/recovery flow.
+3. First playable winter: balance resources, weather, food and fuel.
+4. Small village, relationships, trade and support for NPCs after the farm
    survival loop is stable.

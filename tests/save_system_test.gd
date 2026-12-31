@@ -156,7 +156,7 @@ func run_tests() -> void:
 	check(potato.state == Crop.State.YOUNG and potato.get_crop_age() == 4 and potato.planted_day == 8, "Growth stage and age restored")
 	check(potato.crop_health == 65.0 and potato.dry_stress_days == 2 and potato.wet_stress_days == 0, "Crop health and stress restored")
 	check(second.current_crop.state == Crop.State.DEAD, "Dead crop restored")
-	check(third.current_crop == null and third.soil_state == FarmPlot.SoilState.TILLED, "Harvested plot remains empty")
+	check(third.current_crop == null and third.soil_state == FarmPlot.SoilState.UNTILLED, "Harvested plot remains empty and unprepared")
 	check(farm.get_node_or_null("Tree") == null, "Chopped tree remains gone")
 	check(farm.get_node("Tree2").health == 2, "Partially chopped tree restored")
 	var ground_items: Array[WorldItem] = []
@@ -214,7 +214,7 @@ func run_tests() -> void:
 	check(PlayerVitals.capture_state() == PlayerVitals.default_state(), "Legacy save starts with full vitals")
 	check(GameTime.total_day == 13 and Inventory.get_amount("carrot") == 18 and farm.get_node("FarmPlot").current_crop != null, "Legacy farm progress preserved")
 	check(SaveManager.save_game(test_path), "Saving legacy game upgrades format")
-	check(SaveManager._read_data(test_path)["version"] == 5 and SaveManager._read_data(test_path)["vitals"] is Dictionary and SaveManager._read_data(test_path)["house"] is Dictionary, "Upgraded save contains vitals and house")
+	check(SaveManager._read_data(test_path)["version"] == 6 and SaveManager._read_data(test_path)["vitals"] is Dictionary and SaveManager._read_data(test_path)["house"] is Dictionary, "Upgraded save contains vitals and house")
 	check(SaveManager._read_data(test_path + ".bak")["version"] == 1, "Legacy file retained as backup")
 	check(HouseClimate.fuel_minutes == 0, "Version 1 starts with an empty stove")
 	check(HouseClimate.house_condition == HouseClimate.START_CONDITION and HouseClimate.insulation == HouseClimate.START_INSULATION, "Version 1 receives starting house quality")

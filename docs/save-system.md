@@ -1,4 +1,4 @@
-# Save system (version 5)
+# Save system (version 6)
 
 ## Playing
 
@@ -29,7 +29,8 @@ If no valid save can be loaded, the current game is unchanged.
 
 ## Scope and compatibility
 
-Version 5 supports house condition and insulation. Versions 1–4 still load.
+Version 6 includes bounded stove heating and repeat tilling, plus paid
+house maintenance. Versions 1–5 still load.
 Version 1 initializes health and satiety at 100% and body temperature at
 37.0 °C; version 2 preserves all existing vitals. Both start with an unheated
 house at the saved outdoor temperature and the player outside. If an old
@@ -38,9 +39,14 @@ door instead. Version 3 preserves the house temperature and indoor/outdoor
 position, except that an indoor position overlapping the new stove is moved
 to the safe inside doorway marker. Versions 1–3 start with an empty stove:
 no firewood is added or removed. Version 4 preserves saved fuel, temperature
-and indoor/outdoor position. All previous versions introduce the default
-house condition (75%) and insulation (60%); existing progress is preserved.
-F5 upgrades the save to version 5 and keeps the previous valid file as a
+and indoor/outdoor position. Versions 1–4 introduce the default house
+condition (75%) and insulation (60%); version 5 preserves existing quality.
+For older saves, normalize unrealistic previous stove overheating once: the
+restored indoor temperature is at most the greater of 30 °C and the saved
+outdoor temperature. Version 6 keeps legitimate high ambient temperatures.
+Repaired/upgrade quality and spent wood are already stored in the house and
+inventory dictionaries; the open maintenance menu is not persistent.
+F5 upgrades the save to version 6 and keeps the previous valid file as a
 backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
 requires a save migration, or a new save. As the world expands, add persistent
@@ -61,6 +67,8 @@ godot --headless --path . res://tests/save_system_test.tscn
 godot --headless --path . res://tests/house_test.tscn
 godot --headless --path . res://tests/stove_test.tscn
 godot --headless --path . res://tests/house_insulation_test.tscn
+godot --headless --path . res://tests/gameplay_fixes_test.tscn
+godot --headless --path . res://tests/house_maintenance_test.tscn
 ```
 
 To exercise both real keyboard shortcuts in two independent Godot processes
@@ -89,8 +97,13 @@ and room temperature. Loading or refreshing the HUD does not consume fuel.
 The stove continues burning as game time advances, whether inside or outside;
 there is no real-world offline consumption while the game is closed.
 
-House condition and insulation are finite numbers within 0–100. Version 5
-requires both values. Heat transfer and the HUD multiplier are derived from
+House condition and insulation are finite numbers within 0–100. Versions
+5 and 6 require both values. Heat transfer and the HUD multiplier are derived from
 these saved values and current weather; no extra derived state is stored.
 Wear occurs only while the game clock advances, not on weather refresh, save
 load, or while the game is closed.
+
+After harvesting or clearing a dead/rotten crop, its empty plot is unprepared
+and must be tilled again. Version 6 persists this through the existing soil
+state. Old empty tilled plots remain tilled because older saves do not
+distinguish freshly prepared plots from previously harvested plots.

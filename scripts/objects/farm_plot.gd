@@ -27,15 +27,21 @@ func _on_weather_changed(_weather: String, _temperature: float) -> void:
 		current_crop.advance_day()
 	
 func _on_crop_harvested() -> void:
-	current_crop = null
+	_reset_after_crop()
+	print("Avlingen er høstet. Jorden må bearbeides på nytt.")
 
-	print("FarmPlot er klar for ny planting.")
-	
 
 func _on_crop_cleared() -> void:
-	current_crop = null
+	_reset_after_crop()
+	print("Avlingen er ryddet bort. Jorden må bearbeides på nytt.")
 
-	print("FarmPlot er ryddet og klar for ny planting.")
+
+func _reset_after_crop() -> void:
+	# Each removed crop requires a new hoe pass. Preserve soil moisture and
+	# last_weather_day; harvesting does not reset the plot's weather history.
+	current_crop = null
+	soil_state = SoilState.UNTILLED
+	update_visual()
 
 
 func update_soil_moisture() -> void:

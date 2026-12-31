@@ -1,0 +1,87 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/ui/house_maintenance_panel.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="PanelStyle"]
+bg_color = Color(0.13, 0.12, 0.10, 0.98)
+border_width_left = 1
+border_width_top = 1
+border_width_right = 1
+border_width_bottom = 1
+border_color = Color(0.49, 0.39, 0.25, 1)
+corner_radius_top_left = 5
+corner_radius_top_right = 5
+corner_radius_bottom_left = 5
+corner_radius_bottom_right = 5
+shadow_color = Color(0.0, 0.0, 0.0, 0.4)
+shadow_size = 6
+
+[node name="MaintenancePanel" type="PanelContainer"]
+visible = false
+custom_minimum_size = Vector2(340, 0)
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -180.0
+offset_top = -155.0
+offset_right = 180.0
+offset_bottom = 155.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("PanelStyle")
+script = ExtResource("1")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 18
+theme_override_constants/margin_top = 16
+theme_override_constants/margin_right = 18
+theme_override_constants/margin_bottom = 16
+
+[node name="Content" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 9
+
+[node name="Title" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "Vedlikehold av huset"
+
+[node name="ConditionLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+text = "Tilstand: 75,0 %"
+
+[node name="InsulationLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+text = "Isolasjon: 60,0 %"
+
+[node name="WoodLabel" type="Label" parent="Margin/Content"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.88, 0.78, 0.57, 1)
+text = "Ved tilgjengelig: 20"
+
+[node name="Separator" type="HSeparator" parent="Margin/Content"]
+layout_mode = 2
+
+[node name="RepairButton" type="Button" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Reparer (+15,0 pp) – 3 ved"
+
+[node name="UpgradeButton" type="Button" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 38)
+layout_mode = 2
+text = "Isoler (+10,0 pp) – 5 ved"
+
+[node name="StatusLabel" type="Label" parent="Margin/Content"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+autowrap_mode = 2
+
+[node name="CloseButton" type="Button" parent="Margin/Content"]
+custom_minimum_size = Vector2(0, 32)
+layout_mode = 2
+text = "Lukk (E / Esc)"

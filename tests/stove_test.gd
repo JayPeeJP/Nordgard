@@ -198,7 +198,7 @@ func run_tests() -> void:
 	var missing := state.duplicate(true)
 	missing["house"].erase("fuel_minutes")
 	write_json(missing)
-	check(not await SaveManager.load_game(test_path), "Reject missing fuel in schema 5")
+	check(not await SaveManager.load_game(test_path), "Reject missing fuel in schema 6")
 
 	# Prior version 3 preserves indoor temperature and presence without
 	# inventing fuel. Only a position colliding with the new stove moves.
@@ -227,7 +227,7 @@ func run_tests() -> void:
 	check(HouseClimate.player_inside and player.global_position.is_equal_approx(house.inside_spawn.global_position), "Old player overlapping stove moved to safe indoor position")
 	check(HouseClimate.fuel_minutes == 0 and HouseClimate.indoor_temperature == 9.75, "Migration never adds fuel or changes stored heat")
 	check(SaveManager.save_game(test_path), "Version 3 upgrades on next save")
-	check(SaveManager._read_data(test_path)["version"] == 5 and SaveManager._read_data(test_path + ".bak")["version"] == 3, "Migrated schema and previous backup stored")
+	check(SaveManager._read_data(test_path)["version"] == 6 and SaveManager._read_data(test_path + ".bak")["version"] == 3, "Migrated schema and previous backup stored")
 	legacy["house"]["player_inside"] = false
 	legacy["player_position"] = [160.0, 200.0]
 	write_json(legacy)
