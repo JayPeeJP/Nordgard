@@ -15,7 +15,7 @@ func _ready() -> void:
 	GameTime.time_changed.connect(update_time)
 	Weather.weather_changed.connect(update_weather)
 	ToolManager.tool_changed.connect(update_tool)
-	CropManager.crop_changed.connect(update_crop)
+	Inventory.selected_slot_changed.connect(update_selected_slot)
 
 	update_inventory()
 	update_time(GameTime.day, GameTime.hour, GameTime.minute)
@@ -24,7 +24,7 @@ func _ready() -> void:
 		Weather.current_temperature
 	)
 	update_tool(ToolManager.get_selected_tool())
-	update_crop(CropManager.selected_crop)
+	update_selected_slot(Inventory.selected_slot_index)
 
 
 func update_inventory() -> void:
@@ -35,6 +35,7 @@ func update_inventory() -> void:
 	wood_label.text = "Ved: " + str(wood)
 	potato_label.text = "Poteter: " + str(potatoes)
 	carrot_label.text = "Gulrøtter: " + str(carrots)
+	update_selected_slot(Inventory.selected_slot_index)
 
 
 func update_time(_day: int, _hour: int, _minute: int) -> void:
@@ -76,7 +77,11 @@ func update_tool(tool: ToolManager.Tool) -> void:
 			tool_label.text = "Verktøy: Spade"
 
 
-func update_crop(_crop: CropManager.CropType) -> void:
-	var crop_data := CropManager.get_selected_crop_data()
+func update_selected_slot(_index: int) -> void:
+	var item: ItemData = Inventory.get_selected_item()
+	if item == null:
+		crop_label.text = "Valgt avling: Ingen"
+		return
 
-	crop_label.text = "Valgt avling: " + crop_data["name"]
+	var crop_data: Dictionary = CropManager.get_crop_data_by_item_id(item.item_id)
+	crop_label.text = "Valgt avling: " + (str(crop_data["name"]) if not crop_data.is_empty() else "Ingen")

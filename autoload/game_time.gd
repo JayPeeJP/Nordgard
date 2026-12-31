@@ -5,8 +5,8 @@ signal day_changed(day: int)
 signal season_changed(season: String)
 signal year_changed(year: int)
 
-@export var real_seconds_per_game_minute: float = 0.001
-@export var days_per_season: int = 28
+@export_range(0.001, 60.0, 0.001) var real_seconds_per_game_minute: float = 0.001
+@export_range(1, 365) var days_per_season: int = 28
 
 var day: int = 1
 var hour: int = 8
@@ -27,8 +27,9 @@ var _timer: float = 0.0
 func _process(delta: float) -> void:
 	_timer += delta
 
-	while _timer >= real_seconds_per_game_minute:
-		_timer -= real_seconds_per_game_minute
+	var interval := maxf(real_seconds_per_game_minute, 0.001)
+	while _timer >= interval:
+		_timer -= interval
 		advance_minute()
 
 

@@ -23,34 +23,40 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func interact() -> void:
-	print("E pressed!")
+	var nearest_item: WorldItem = null
+	var nearest_target: Node2D = null
+	var blocked_item: WorldItem = null
+	var item_distance := INF
+	var target_distance := INF
+	var blocked_distance := INF
 
-	var bodies := interaction_area.get_overlapping_bodies()
-	print("Bodies found: ", bodies.size())
-
-	# WorldItems har førsteprioritet
-	for body in bodies:
-		if body is WorldItem:
-			print(
-				"Picking up: ",
-				body.item_data.display_name,
-				" x",
-				body.amount
-			)
-			body.interact()
-			return
-
-	# Andre interaksjoner etterpå
-	for body in bodies:
-		if body == self:
+	for body in interaction_area.get_overlapping_bodies():
+		if body == self or body.is_queued_for_deletion():
 			continue
+		var distance := global_position.distance_squared_to(body.global_position)
 
-		if body.has_method("interact"):
-			print("Calling interact on: ", body.name)
-			body.interact()
-			return
+		if body is WorldItem:
+			if body.item_data == null or body.amount <= 0:
+				continue
+			if Inventory.get_available_capacity(body.item_data.item_id) > 0:
+				if distance < item_distance:
+					nearest_item = body
+					item_distance = distance
+			elif distance < blocked_distance:
+				blocked_item = body
+				blocked_distance = distance
+		elif body.has_method("interact") or body.has_method("take_hit"):
+			if distance < target_distance:
+				nearest_target = body
+				target_distance = distance
 
-		if body.has_method("take_hit"):
-			print("Calling take_hit on: ", body.name)
-			body.take_hit()
-			return
+	# Items retain priority when they can actually be picked up.
+	if nearest_item != null:
+		nearest_item.interact()
+	elif nearest_target != null:
+		if nearest_target.has_method("interact"):
+			nearest_target.call("interact")
+		else:
+			nearest_target.call("take_hit")
+	elif blocked_item != null:
+		blocked_item.interact()

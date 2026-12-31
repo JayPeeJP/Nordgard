@@ -12,6 +12,8 @@ func _ready() -> void:
 
 
 func interact() -> void:
+	if is_queued_for_deletion() or amount <= 0:
+		return
 	if item_data == null:
 		print("WorldItem mangler ItemData.")
 		return
@@ -48,17 +50,17 @@ func setup(new_item_data: ItemData, new_amount: int) -> void:
 	item_data = new_item_data
 	amount = new_amount
 
-	update_visual()
+	if is_node_ready():
+		update_visual()
 
 
 func update_visual() -> void:
-	if item_data == null:
+	if sprite == null:
 		return
 
-	if item_data.icon == null:
+	sprite.texture = item_data.icon if item_data != null else null
+	if sprite.texture == null:
 		return
-
-	sprite.texture = item_data.icon
 
 	var texture_size := item_data.icon.get_size()
 	var largest_side := maxf(texture_size.x, texture_size.y)

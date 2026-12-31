@@ -8,15 +8,22 @@ enum SoilState {
 
 var soil_state: SoilState = SoilState.UNTILLED
 var soil_moisture: float = 70.0
-var current_crop: Node2D = null
+var current_crop: Crop = null
+var last_weather_day: int = 0
 
 
 func _ready() -> void:
+	last_weather_day = GameTime.total_day
 	Weather.weather_changed.connect(_on_weather_changed)
 
 
 func _on_weather_changed(_weather: String, _temperature: float) -> void:
+	if last_weather_day == GameTime.total_day:
+		return
+	last_weather_day = GameTime.total_day
 	update_soil_moisture()
+	if is_instance_valid(current_crop) and not current_crop.is_queued_for_deletion():
+		current_crop.advance_day()
 	
 func _on_crop_harvested() -> void:
 	current_crop = null
@@ -92,16 +99,19 @@ func interact() -> void:
 		if crop_data.is_empty():
 			return
 		
+		var crop_scene := load(str(crop_data["scene_path"])) as PackedScene
+		if crop_scene == null:
+			print("Kunne ikke laste avlingen.")
+			return
+
 		plant_crop(
-			crop_data["scene"],
+			crop_scene,
 			crop_data["item_id"],
 			crop_data["name"]
 		)
 		return
 
-	if current_crop.has_method("interact"):
-		current_crop.interact()
-		return
+	current_crop.interact()
 
 
 func till_soil() -> void:
@@ -133,18 +143,27 @@ func plant_crop(
 		print("Du har ikke det du trenger for å plante.")
 		return
 
-	if not Inventory.remove_item(item_id, 1):
+	if crop_scene == null:
 		return
 
-	var crop := crop_scene.instantiate()
+	var instance := crop_scene.instantiate()
+	var crop := instance as Crop
+	if crop == null:
+		if instance != null:
+			instance.free()
+		print("Avlingsscenen må arve fra Crop.")
+		return
+
+	if not Inventory.remove_item(item_id, 1):
+		crop.free()
+		return
 
 	crop.farm_plot = self
 	crop.harvested.connect(_on_crop_harvested)
 	crop.cleared.connect(_on_crop_cleared)
 
-	$CropPosition.add_child(crop)
-
 	current_crop = crop
+	$CropPosition.add_child(crop)
 
 	print(crop_name, " plantet.")
 
@@ -162,10 +181,10 @@ func print_soil_status() -> void:
 func update_visual() -> void:
 	match soil_state:
 		SoilState.UNTILLED:
-			modulate = Color.WHITE
+			$Sprite2D.self_modulate = Color.WHITE
 
 		SoilState.TILLED:
-			modulate = Color(0.55, 0.35, 0.20)
+			$Sprite2D.self_modulate = Color(0.55, 0.35, 0.20)
 
 
 func water() -> void:

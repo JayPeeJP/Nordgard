@@ -53,7 +53,7 @@ func create_slots() -> void:
 
 func update_inventory() -> void:
 	for i in range(slot_uis.size()):
-		if i < Inventory.slots.size():
+		if i < Inventory.slots.size() and Inventory.slots[i] != null and not Inventory.slots[i].is_empty():
 			slot_uis[i].set_slot(Inventory.slots[i])
 		else:
 			slot_uis[i].clear_slot()
