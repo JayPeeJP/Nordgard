@@ -1,4 +1,4 @@
-# Save system (version 3)
+# Save system (version 4)
 
 ## Playing
 
@@ -15,7 +15,7 @@ days, all ten inventory slots, selection, soil moisture and tilling, crop age,
 health, growth stage and stress, remaining trees and their health, and items on
 the ground (including their quantities), plus the player's health, satiety
 and body temperature, indoor house temperature and whether the player is
-inside. Loading does not consume seeds, age crops, advance the
+inside, and the remaining burn time in the wood stove. Loading does not consume seeds, age crops, advance the
 survival simulation or recreate harvested trees and collected items.
 
 The single-slot JSON file lives at `user://nordgard_save.json`, in Godot's user
@@ -27,13 +27,16 @@ If no valid save can be loaded, the current game is unchanged.
 
 ## Scope and compatibility
 
-Version 3 supports the farmhouse. Version 1 and 2 saves still load. Version 1
-initializes health and satiety at 100% and body temperature at 37.0 °C;
-version 2 preserves all existing vitals. Both start with an unheated house
-at the saved outdoor temperature and the player outside. If the old saved
-position overlaps the new house footprint, the player starts by the door
-instead. F5 upgrades the save to version 3 and keeps the previous valid file
-as a backup. Static plots and trees use their
+Version 4 supports the wood stove. Version 1, 2 and 3 saves still load.
+Version 1 initializes health and satiety at 100% and body temperature at
+37.0 °C; version 2 preserves all existing vitals. Both start with an unheated
+house at the saved outdoor temperature and the player outside. If an old
+saved position overlaps the new house footprint, the player starts by the
+door instead. Version 3 preserves the house temperature and indoor/outdoor
+position, except that an indoor position overlapping the new stove is moved
+to the safe inside doorway marker. All prior versions start with an empty
+stove: no firewood is added or removed. F5 upgrades the save to version 4
+and keeps the previous valid file as a backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
 requires a save migration, or a new save. As the world expands, add persistent
 object IDs, additional scene registries and migrations. Future survival
@@ -51,6 +54,7 @@ godot --headless --path . --editor --import --quit
 godot --headless --path . res://tests/smoke_test.tscn
 godot --headless --path . res://tests/save_system_test.tscn
 godot --headless --path . res://tests/house_test.tscn
+godot --headless --path . res://tests/stove_test.tscn
 ```
 
 To exercise both real keyboard shortcuts in two independent Godot processes
@@ -72,3 +76,9 @@ again immediately after loading; T toggles rapid test time if needed.
 Also enter the farmhouse with E, walk away from the door inside, save and
 restart. F9 should restore the interior view, player position and indoor
 temperature. Exit with E, save outside and repeat.
+
+Fuel is stored as an integer number of remaining game minutes (0–960).
+A save made while the stove is burning restores the exact remaining time
+and room temperature. Loading or refreshing the HUD does not consume fuel.
+The stove continues burning as game time advances, whether inside or outside;
+there is no real-world offline consumption while the game is closed.

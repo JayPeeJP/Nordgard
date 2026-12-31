@@ -214,8 +214,9 @@ func run_tests() -> void:
 	check(PlayerVitals.capture_state() == PlayerVitals.default_state(), "Legacy save starts with full vitals")
 	check(GameTime.total_day == 13 and Inventory.get_amount("carrot") == 18 and farm.get_node("FarmPlot").current_crop != null, "Legacy farm progress preserved")
 	check(SaveManager.save_game(test_path), "Saving legacy game upgrades format")
-	check(SaveManager._read_data(test_path)["version"] == 3 and SaveManager._read_data(test_path)["vitals"] is Dictionary and SaveManager._read_data(test_path)["house"] is Dictionary, "Upgraded save contains vitals and house")
+	check(SaveManager._read_data(test_path)["version"] == 4 and SaveManager._read_data(test_path)["vitals"] is Dictionary and SaveManager._read_data(test_path)["house"] is Dictionary, "Upgraded save contains vitals and house")
 	check(SaveManager._read_data(test_path + ".bak")["version"] == 1, "Legacy file retained as backup")
+	check(HouseClimate.fuel_minutes == 0, "Version 1 starts with an empty stove")
 	corrupt = FileAccess.open(test_path, FileAccess.WRITE)
 	corrupt.store_string("{invalid")
 	corrupt.close()
@@ -253,7 +254,7 @@ func restart_write(farm: Node2D) -> void:
 	player.global_position = house.outside_spawn.global_position
 	check(house.toggle_door(), "Enter house before restart save")
 	player.global_position = house.inside_spawn.global_position + Vector2(-30, -15)
-	HouseClimate.restore_state({"indoor_temperature": 9.5, "player_inside": true})
+	HouseClimate.restore_state({"indoor_temperature": 9.5, "player_inside": true, "fuel_minutes": 337})
 	GameTime.day = 15
 	GameTime.total_day = 15
 	GameTime.hour = 13
@@ -287,6 +288,7 @@ func restart_read() -> void:
 	var house := farm.get_node("House") as FarmHouse
 	check(farm.get_node("Player").global_position.is_equal_approx(house.inside_spawn.global_position + Vector2(-30, -15)), "F9 restores player inside in a fresh process")
 	check(HouseClimate.player_inside and HouseClimate.indoor_temperature == 9.5 and house.interior.visible, "House state persists across process restart")
+	check(HouseClimate.fuel_minutes == 337 and house.get_node("Interior/Stove/FireGlow").visible, "Burning stove state persists across process restart")
 	check(GameTime.total_day == 15 and GameTime.hour == 13, "Calendar persists across process restart")
 	check(Weather.current_weather == "Regn", "Weather persists across process restart")
 	check(PlayerVitals.health == 70.0 and PlayerVitals.satiety == 30.0 and PlayerVitals.body_temperature == 36.0, "Vitals persist across process restart")

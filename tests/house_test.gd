@@ -117,7 +117,7 @@ func run_tests() -> void:
 	PlayerVitals.restore_state({"health": 80.0, "satiety": 65.0, "body_temperature": 35.8})
 	var saved_position := player.global_position
 	check(SaveManager.save_game(test_path), "Save while inside")
-	check(SaveManager._read_data(test_path)["version"] == 3, "Save uses house-aware schema version 3")
+	check(SaveManager._read_data(test_path)["version"] == 4, "Save uses house-aware schema version 4")
 	player.global_position = house.inside_spawn.global_position
 	await settle_physics()
 	await press_interact()
@@ -168,7 +168,8 @@ func run_tests() -> void:
 	check(not HouseClimate.player_inside and player.global_position.is_equal_approx(house.outside_spawn.global_position), "Old position in house footprint safely relocated outside")
 	check(PlayerVitals.health == 72.0 and PlayerVitals.satiety == 34.0 and PlayerVitals.body_temperature == 36.0, "Version 2 survival stats preserved")
 	check(is_equal_approx(HouseClimate.indoor_temperature, Weather.current_temperature), "Legacy unheated cabin starts at current outside temperature")
-	check(SaveManager.save_game(test_path), "Old save upgrades to version 3")
+	check(HouseClimate.fuel_minutes == 0, "Version 2 starts with an empty stove")
+	check(SaveManager.save_game(test_path), "Old save upgrades to version 4")
 	check(SaveManager._read_data(test_path + ".bak")["version"] == 2, "Version 2 backup kept")
 	await settle_physics()
 	await press_interact()

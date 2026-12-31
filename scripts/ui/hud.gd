@@ -15,6 +15,9 @@ extends Control
 @onready var body_temperature_label: Label = $SurvivalPanel/Margin/Vitals/BodyTemperatureLabel
 @onready var location_label: Label = $SurvivalPanel/Margin/Vitals/LocationLabel
 @onready var indoor_temperature_label: Label = $SurvivalPanel/Margin/Vitals/IndoorTemperatureLabel
+@onready var stove_label: Label = $SurvivalPanel/Margin/Vitals/StoveLabel
+@onready var stove_status_label: Label = $SurvivalPanel/Margin/Vitals/StoveStatusLabel
+@onready var stove_feedback_timer: Timer = $StoveFeedbackTimer
 @onready var warnings_label: Label = $SurvivalPanel/Margin/Vitals/WarningsLabel
 @onready var time_mode_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/TimeModeLabel
 @onready var food_hint_label: Label = $SurvivalPanel/Margin/Vitals/FoodHintLabel
@@ -29,6 +32,9 @@ func _ready() -> void:
 	PlayerVitals.food_action.connect(_on_food_action)
 	HouseClimate.temperature_changed.connect(update_indoor_temperature)
 	HouseClimate.shelter_changed.connect(update_shelter)
+	HouseClimate.stove_changed.connect(update_stove)
+	HouseClimate.stove_action.connect(_on_stove_action)
+	stove_feedback_timer.timeout.connect(stove_status_label.hide)
 	food_feedback_timer.timeout.connect(food_status_label.hide)
 	GameTime.test_time_changed.connect(update_time_mode)
 
@@ -50,6 +56,7 @@ func _ready() -> void:
 	update_time_mode(GameTime.test_time_enabled)
 	update_indoor_temperature(HouseClimate.indoor_temperature)
 	update_shelter(HouseClimate.player_inside)
+	update_stove(HouseClimate.fuel_minutes)
 
 
 func update_indoor_temperature(temperature: float) -> void:
@@ -58,6 +65,22 @@ func update_indoor_temperature(temperature: float) -> void:
 
 func update_shelter(inside: bool) -> void:
 	location_label.text = "Sted: Inne" if inside else "Sted: Ute"
+
+
+func update_stove(minutes: int) -> void:
+	if minutes <= 0:
+		stove_label.text = "Vedovn: Slukket"
+		stove_label.modulate = Color.WHITE
+	else:
+		stove_label.text = "Vedovn: %dt %02dm" % [floori(minutes / 60.0), minutes % 60]
+		stove_label.modulate = Color(1.0, 0.76, 0.43)
+
+
+func _on_stove_action(message: String, success: bool) -> void:
+	stove_status_label.text = message
+	stove_status_label.modulate = Color(0.77, 1.0, 0.77) if success else Color(1.0, 0.72, 0.52)
+	stove_status_label.show()
+	stove_feedback_timer.start()
 
 
 func update_vitals(health: float, satiety: float, body_temperature: float) -> void:
