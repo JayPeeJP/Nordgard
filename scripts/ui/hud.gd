@@ -12,6 +12,8 @@ extends Control
 
 @onready var health_bar: ProgressBar = $SurvivalPanel/Margin/Vitals/HealthBar
 @onready var satiety_bar: ProgressBar = $SurvivalPanel/Margin/Vitals/SatietyBar
+@onready var energy_label: Label = $SurvivalPanel/Margin/Vitals/EnergyLabel
+@onready var energy_bar: ProgressBar = $SurvivalPanel/Margin/Vitals/EnergyBar
 @onready var body_temperature_label: Label = $SurvivalPanel/Margin/Vitals/BodyTemperatureLabel
 @onready var location_label: Label = $SurvivalPanel/Margin/Vitals/LocationLabel
 @onready var indoor_temperature_label: Label = $SurvivalPanel/Margin/Vitals/IndoorTemperatureLabel
@@ -32,6 +34,7 @@ extends Control
 func _ready() -> void:
 	SaveManager.status_changed.connect(_on_save_status)
 	PlayerVitals.vitals_changed.connect(update_vitals)
+	PlayerRest.rest_changed.connect(update_energy)
 	PlayerVitals.food_action.connect(_on_food_action)
 	FoodStorage.food_spoiled.connect(_on_food_action)
 	FoodPreservation.preservation_action.connect(_on_food_action)
@@ -59,6 +62,7 @@ func _ready() -> void:
 	update_tool(ToolManager.get_selected_tool())
 	update_selected_slot(Inventory.selected_slot_index)
 	update_vitals(PlayerVitals.health, PlayerVitals.satiety, PlayerVitals.body_temperature)
+	update_energy()
 	update_time_mode(GameTime.test_time_enabled)
 	update_indoor_temperature(HouseClimate.indoor_temperature)
 	update_shelter(HouseClimate.player_inside)
@@ -109,6 +113,19 @@ func update_vitals(health: float, satiety: float, body_temperature: float) -> vo
 	var warnings: PackedStringArray = PlayerVitals.get_warnings()
 	warnings_label.text = "\n".join(warnings)
 	warnings_label.visible = not warnings.is_empty()
+
+
+func update_energy() -> void:
+	energy_bar.value = PlayerRest.energy
+	energy_label.text = "Energi"
+	energy_label.modulate = Color.WHITE
+	if PlayerRest.mode == PlayerRest.Mode.SLEEPING:
+		energy_label.text = "Energi – Sover"
+	elif PlayerRest.mode == PlayerRest.Mode.RESTING:
+		energy_label.text = "Energi – Hviler"
+	elif PlayerRest.energy < PlayerRest.LOW_ENERGY:
+		energy_label.text = "Energi – Utmattet"
+		energy_label.modulate = Color(1.0, 0.72, 0.52)
 
 
 func update_time_mode(enabled: bool) -> void:

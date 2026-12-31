@@ -210,6 +210,7 @@ func clear_crop() -> void:
 
 	print("Den døde/råtne planten ble ryddet bort.")
 
+	PlayerRest.spend_energy(PlayerRest.CLEAR_COST)
 	cleared.emit()
 	queue_free()
 
@@ -268,6 +269,7 @@ func harvest() -> void:
 	else:
 		print("Avlingen var ikke brukbar.")
 
+	PlayerRest.spend_energy(PlayerRest.HARVEST_COST)
 	harvested.emit()
 	queue_free()
 

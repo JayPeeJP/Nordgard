@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 8
+const SAVE_VERSION := 9
+const PRESERVATION_SAVE_VERSION := 8
 const FRESHNESS_SAVE_VERSION := 7
 const BOUNDED_HEAT_SAVE_VERSION := 6
 const QUALITY_SAVE_VERSION := 5
@@ -218,6 +219,7 @@ func capture_state(farm: Node) -> Dictionary:
 		"food_storage": FoodStorage.capture_state(),
 		"food_preservation": FoodPreservation.capture_state(),
 		"vitals": PlayerVitals.capture_state(),
+		"rest": PlayerRest.capture_state(),
 		"house": HouseClimate.capture_state(),
 		"plots": plots,
 		"trees": trees,
@@ -234,7 +236,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -290,6 +292,33 @@ func _valid_preservation(value: Variant) -> bool:
 	return FoodPreservation.RECIPES.has(item.item_id)
 
 
+func _valid_rest(data: Dictionary, template: Node) -> bool:
+	var state = data.get("rest")
+	if not state is Dictionary or not _number(state.get("energy"), 0, PlayerRest.MAX_ENERGY):
+		return false
+	if not _integer(state.get("mode"), int(PlayerRest.Mode.AWAKE), int(PlayerRest.Mode.SLEEPING)):
+		return false
+	if not _integer(state.get("duration_minutes"), 0, PlayerRest.MAX_SLEEP_MINUTES) or not _integer(state.get("remaining_minutes"), 0, int(state["duration_minutes"])):
+		return false
+	var mode := int(state["mode"])
+	var duration := int(state["duration_minutes"])
+	var remaining := int(state["remaining_minutes"])
+	if mode == PlayerRest.Mode.AWAKE:
+		return duration == 0 and remaining == 0
+	if duration <= 0 or remaining <= 0 or (mode == PlayerRest.Mode.RESTING and duration != PlayerRest.REST_MINUTES):
+		return false
+	# An active session is legal only at the bed in the sheltered house.
+	var house := template.get_node_or_null("House") as FarmHouse
+	if house == null or not data["house"]["player_inside"]:
+		return false
+	var bed := house.get_node_or_null("Interior/Bed") as BedStation
+	var position := _decode_position(data["player_position"])
+	if bed == null or not house.contains_interior_position(position) or house.to_local(position).distance_to(bed.position) > BedStation.REACH:
+		return false
+	var vitals: Dictionary = data["vitals"]
+	return vitals["health"] > 0.0 and vitals["satiety"] > 0.0 and vitals["body_temperature"] > 33.0 and vitals["body_temperature"] < 40.0
+
+
 # Validate all fields before replacing the running scene. JSON numbers
 # decode as floats, so integer fields are checked and explicitly converted.
 func validate_state(data: Dictionary, template: Node) -> bool:
@@ -329,6 +358,9 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 		# The detached farm scene has an identity root transform.
 		if house.contains_interior_position(_decode_position(data["player_position"])) != house_data["player_inside"]:
 			return false
+
+	if data["version"] >= SAVE_VERSION and not _valid_rest(data, template):
+		return false
 
 	var time: Dictionary = data["time"]
 	if not _integer(time.get("days_per_season"), 1, 365) or not _integer(time.get("year"), 1, 1000000):
@@ -377,7 +409,7 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			if storage_total > FoodStorage.CAPACITY:
 				return false
 
-	if data["version"] >= SAVE_VERSION and not _valid_preservation(data.get("food_preservation")):
+	if data["version"] >= PRESERVATION_SAVE_VERSION and not _valid_preservation(data.get("food_preservation")):
 		return false
 
 	var plots: Dictionary = data["plots"]
@@ -455,7 +487,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	Inventory.select_slot(int(inventory["selected_slot"]))
 	Inventory.inventory_changed.emit()
 	FoodStorage.restore_state(data["food_storage"] if data["version"] >= FRESHNESS_SAVE_VERSION else {})
-	FoodPreservation.restore_state(data["food_preservation"] if data["version"] >= SAVE_VERSION else {})
+	FoodPreservation.restore_state(data["food_preservation"] if data["version"] >= PRESERVATION_SAVE_VERSION else {})
 
 	var player := farm.get_node("Player") as CharacterBody2D
 	var house := farm.get_node("House") as FarmHouse
@@ -512,6 +544,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	if data["version"] >= VITALS_SAVE_VERSION:
 		vitals = data["vitals"]
 	PlayerVitals.restore_state(vitals)
+	PlayerRest.restore_state(data["rest"] if data["version"] >= SAVE_VERSION else PlayerRest.default_state())
 
 	# Do not emit a minute, day or season change here: loading must not age crops,
 	# generate new weather, or advance the calendar.

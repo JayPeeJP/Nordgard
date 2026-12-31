@@ -7,6 +7,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/ui/preservation_panel.tscn" id="4_preservation"]
 
+[ext_resource type="PackedScene" path="res://scenes/ui/rest_panel.tscn" id="5_rest"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health"]
 bg_color = Color(0.26, 0.65, 0.35, 1)
 corner_radius_top_left = 3
@@ -16,6 +18,13 @@ corner_radius_bottom_right = 3
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_satiety"]
 bg_color = Color(0.76, 0.50, 0.21, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_energy"]
+bg_color = Color(0.80, 0.63, 0.32, 1)
 corner_radius_top_left = 3
 corner_radius_top_right = 3
 corner_radius_bottom_left = 3
@@ -143,6 +152,17 @@ mouse_filter = 2
 theme_override_styles/fill = SubResource("StyleBoxFlat_satiety")
 value = 100.0
 
+[node name="EnergyLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
+layout_mode = 2
+text = "Energi"
+
+[node name="EnergyBar" type="ProgressBar" parent="SurvivalPanel/Margin/Vitals"]
+custom_minimum_size = Vector2(150, 18)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_energy")
+value = 100.0
+
 [node name="BodyTemperatureLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
 layout_mode = 2
 text = "Kropp: 37,0 °C"
@@ -219,4 +239,7 @@ layout_mode = 1
 layout_mode = 1
 
 [node name="PreservationPanel" parent="." instance=ExtResource("4_preservation")]
+layout_mode = 1
+
+[node name="RestPanel" parent="." instance=ExtResource("5_rest")]
 layout_mode = 1
