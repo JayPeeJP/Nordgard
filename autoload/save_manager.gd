@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 7
+const SAVE_VERSION := 8
+const FRESHNESS_SAVE_VERSION := 7
 const BOUNDED_HEAT_SAVE_VERSION := 6
 const QUALITY_SAVE_VERSION := 5
 const STOVE_SAVE_VERSION := 4
@@ -215,6 +216,7 @@ func capture_state(farm: Node) -> Dictionary:
 		},
 		"inventory": {"slots": slots, "selected_slot": Inventory.selected_slot_index},
 		"food_storage": FoodStorage.capture_state(),
+		"food_preservation": FoodPreservation.capture_state(),
 		"vitals": PlayerVitals.capture_state(),
 		"house": HouseClimate.capture_state(),
 		"plots": plots,
@@ -232,7 +234,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -269,6 +271,23 @@ func _valid_batches(entry: Dictionary, item: ItemData) -> bool:
 		if total > int(entry["amount"]):
 			return false
 	return total == int(entry["amount"])
+
+
+func _valid_preservation(value: Variant) -> bool:
+	if not value is Dictionary or not value.has("contents") or not _integer(value.get("heated_minutes"), 0, FoodPreservation.REQUIRED_HEAT_MINUTES):
+		return false
+	var entry = value["contents"]
+	var heated := int(value["heated_minutes"])
+	if entry == null:
+		return heated == 0
+	if not entry is Dictionary:
+		return false
+	var item := _item(entry.get("item_id"))
+	if item == null or not _integer(entry.get("amount"), 1, FoodPreservation.CAPACITY) or not _valid_batches(entry, item):
+		return false
+	if heated == FoodPreservation.REQUIRED_HEAT_MINUTES:
+		return item.item_id in FoodPreservation.RECIPES.values()
+	return FoodPreservation.RECIPES.has(item.item_id)
 
 
 # Validate all fields before replacing the running scene. JSON numbers
@@ -340,9 +359,9 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 		if item == null or not _integer(slot.get("amount"), 1, item.max_stack):
 			return false
 
-		if data["version"] >= SAVE_VERSION and not _valid_batches(slot, item):
+		if data["version"] >= FRESHNESS_SAVE_VERSION and not _valid_batches(slot, item):
 			return false
-	if data["version"] >= SAVE_VERSION:
+	if data["version"] >= FRESHNESS_SAVE_VERSION:
 		if not data.get("food_storage") is Dictionary:
 			return false
 		var storage: Dictionary = data["food_storage"]
@@ -357,6 +376,9 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			storage_total += int(entry["amount"])
 			if storage_total > FoodStorage.CAPACITY:
 				return false
+
+	if data["version"] >= SAVE_VERSION and not _valid_preservation(data.get("food_preservation")):
+		return false
 
 	var plots: Dictionary = data["plots"]
 	var trees: Dictionary = data["trees"]
@@ -403,7 +425,7 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 	for item in items:
 		if not item is Dictionary or _item(item.get("item_id")) == null or not _integer(item.get("amount"), 1, 2147483647) or not _position(item.get("position")):
 			return false
-		if data["version"] >= SAVE_VERSION and not _valid_batches(item, _item(item["item_id"])):
+		if data["version"] >= FRESHNESS_SAVE_VERSION and not _valid_batches(item, _item(item["item_id"])):
 			return false
 	return true
 
@@ -429,10 +451,11 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	for i in range(Inventory.MAX_SLOTS):
 		var slot = inventory["slots"][i]
 		if slot != null:
-			Inventory.slots[i] = InventorySlot.new(ItemDatabase.get_item(slot["item_id"]), int(slot["amount"]), slot["food_batches"] if data["version"] >= SAVE_VERSION else [])
+			Inventory.slots[i] = InventorySlot.new(ItemDatabase.get_item(slot["item_id"]), int(slot["amount"]), slot["food_batches"] if data["version"] >= FRESHNESS_SAVE_VERSION else [])
 	Inventory.select_slot(int(inventory["selected_slot"]))
 	Inventory.inventory_changed.emit()
-	FoodStorage.restore_state(data["food_storage"] if data["version"] >= SAVE_VERSION else {})
+	FoodStorage.restore_state(data["food_storage"] if data["version"] >= FRESHNESS_SAVE_VERSION else {})
+	FoodPreservation.restore_state(data["food_preservation"] if data["version"] >= SAVE_VERSION else {})
 
 	var player := farm.get_node("Player") as CharacterBody2D
 	var house := farm.get_node("House") as FarmHouse
@@ -479,7 +502,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	var world_item_scene := load(WORLD_ITEM_PATH) as PackedScene
 	for item in data["world_items"]:
 		var world_item := world_item_scene.instantiate() as WorldItem
-		world_item.setup(ItemDatabase.get_item(item["item_id"]), int(item["amount"]), item["food_batches"] if data["version"] >= SAVE_VERSION else [])
+		world_item.setup(ItemDatabase.get_item(item["item_id"]), int(item["amount"]), item["food_batches"] if data["version"] >= FRESHNESS_SAVE_VERSION else [])
 		farm.add_child(world_item)
 		world_item.global_position = _decode_position(item["position"])
 

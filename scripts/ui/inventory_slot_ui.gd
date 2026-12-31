@@ -3,6 +3,7 @@ extends PanelContainer
 @onready var item_icon: TextureRect = $MarginContainer/SlotContent/ItemIcon
 @onready var amount_label: Label = $MarginContainer/SlotContent/AmountLabel
 @onready var shortcut_label: Label = $MarginContainer/SlotContent/ShortcutLabel
+@onready var preserved_label: Label = $MarginContainer/SlotContent/PreservedLabel
 @onready var selection_border: Panel = $SelectionBorder
 
 var slot_index: int = -1
@@ -11,6 +12,8 @@ var is_selected: bool = false
 
 func clear_slot() -> void:
 	item_icon.texture = null
+	item_icon.modulate = Color.WHITE
+	preserved_label.hide()
 	amount_label.text = ""
 	tooltip_text = ""
 
@@ -31,6 +34,8 @@ func set_selected(selected: bool) -> void:
 
 func set_slot(slot: InventorySlot) -> void:
 	item_icon.texture = slot.item.icon
+	item_icon.modulate = slot.item.icon_tint
+	preserved_label.visible = slot.item.preserved
 
 	if slot.amount > 1:
 		amount_label.text = str(slot.amount)

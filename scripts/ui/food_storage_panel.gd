@@ -26,10 +26,11 @@ func _ready() -> void:
 		var item := ItemDatabase.get_item(item_id)
 		if not item.is_perishable():
 			continue
-		var label := Label.new()
-		rows.add_child(label)
 		var buttons := HBoxContainer.new()
 		rows.add_child(buttons)
+		var label := Label.new()
+		label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		buttons.add_child(label)
 		var one := Button.new()
 		one.text = "Ta ut 1"
 		one.pressed.connect(_withdraw.bind(item_id, 1))
@@ -92,7 +93,7 @@ func _refresh() -> void:
 		var amount := 0 if slot == null else slot.amount
 		row[0].text = "%s: %d" % [item.display_name, amount]
 		if amount > 0:
-			row[0].text += "  |  Eldste: opptil %d d" % slot.remaining_days(ItemData.CELLAR_DECAY)
+			row[0].text += "\nEldste: opptil %d d" % slot.remaining_days(ItemData.CELLAR_DECAY)
 		var disabled := amount == 0 or Inventory.get_available_capacity(item_id) == 0
 		row[1].disabled = disabled
 		row[2].disabled = disabled

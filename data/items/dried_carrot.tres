@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" uid="uid://c5ndfpwokovqg" path="res://scripts/items/item_data.gd" id="1_6g0dw"]
+[ext_resource type="Texture2D" uid="uid://v0hlt5jw6e1" path="res://assets/items/icons/carrot.png" id="1_cmqf5"]
+
+[resource]
+script = ExtResource("1_6g0dw")
+item_id = "dried_carrot"
+display_name = "Tørket gulrot"
+max_stack = 20
+icon = ExtResource("1_cmqf5")
+icon_tint = Color(0.72, 0.65, 0.45, 1)
+preserved = true
+item_type = 3
+satiety_restore = 5.0
+shelf_life_days = 45
+metadata/_custom_type_script = "uid://c5ndfpwokovqg"

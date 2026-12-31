@@ -3,6 +3,8 @@ extends Node
 var items: Dictionary = {
 	"potato": preload("res://data/items/potato.tres"),
 	"carrot": preload("res://data/items/carrot.tres"),
+	"dried_potato": preload("res://data/items/dried_potato.tres"),
+	"dried_carrot": preload("res://data/items/dried_carrot.tres"),
 	"wood": preload("res://data/items/wood.tres"),
 	"axe": preload("res://data/items/axe.tres"),
 	"hoe": preload("res://data/items/hoe.tres"),
