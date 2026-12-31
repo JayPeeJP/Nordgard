@@ -6,6 +6,9 @@ extends CharacterBody2D
 
 
 func _physics_process(_delta: float) -> void:
+	if PlayerRest.is_resting():
+		velocity = Vector2.ZERO
+		return
 	var direction := Input.get_vector(
 		"move_left",
 		"move_right",
@@ -13,11 +16,15 @@ func _physics_process(_delta: float) -> void:
 		"move_down"
 	)
 
-	velocity = direction * speed
+	velocity = direction * speed * PlayerRest.get_speed_multiplier()
 	move_and_slide()
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if PlayerRest.is_resting():
+		if event.is_action_pressed("interact") or event.is_action_pressed("eat_food"):
+			get_viewport().set_input_as_handled()
+		return
 	if event.is_action_pressed("interact"):
 		interact()
 	elif event.is_action_pressed("eat_food"):
@@ -26,6 +33,8 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func interact() -> void:
+	if PlayerRest.is_resting():
+		return
 	var nearest_item: WorldItem = null
 	var nearest_target: Node2D = null
 	var blocked_item: WorldItem = null
@@ -36,7 +45,7 @@ func interact() -> void:
 	for body in interaction_area.get_overlapping_bodies():
 		if body == self or body.is_queued_for_deletion():
 			continue
-		if (body is FoodStorageStation or body is PreservationStation) and not body.can_use():
+		if (body is FoodStorageStation or body is PreservationStation or body is BedStation) and not body.can_use():
 			continue
 		var distance := global_position.distance_squared_to(body.global_position)
 

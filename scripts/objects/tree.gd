@@ -21,6 +21,7 @@ func take_hit() -> void:
 		return
 
 	health -= 1
+	PlayerRest.spend_energy(PlayerRest.TREE_HIT_COST)
 	print("Tree hit! Health: ", health)
 
 	if health <= 0:

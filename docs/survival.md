@@ -286,14 +286,48 @@ extend shelf life further. This is a simplified gameplay model, not actual
 food processing guidance; salting, smoking, cooking and specialized
 ingredients are deferred until additional food sources exist.
 
+## Sleep, rest and energy
+
+The bed is on the left side of the farmhouse, near the front. Enter the
+house, stand near the bed and press E. Choose one hour of rest, eight hours
+of sleep or sleep until 06:00 (available between 18:00 and 06:00, up to
+twelve hours). The clock accelerates through every game minute. The player
+cannot move, interact or eat while asleep/resting. E/Esc or the abort button
+wakes the player without skipping the remaining minutes; the previous test
+or normal speed returns. The bed displays a sleep indicator, not a lying
+character animation. Full energy does not block rest; it can pass time.
+
+Initial gameplay balancing:
+- Awake: lose 5 energy per game hour.
+- Rest: regain 8 energy per game hour; sleep: 12.5 energy per hour, up to 100.
+- Successful axe hits cost 1.5 energy, tilling costs 2, effective watering
+  and planting cost 0.5 each, clearing costs 0.5, harvesting 1, and house
+  repair/insulation costs 0.6 per wood used. Failed and no-op actions do not
+  spend energy. Ordinary walking uses the regular awake time cost.
+- Below 25 energy, walk speed falls linearly to 55% at zero. A zero-energy
+  player can still act; no extra health damage or collapse is added yet.
+- A cold/overheated house or unsafe body temperature halves recovery;
+  below 25 satiety halves it again, so both together give 25% recovery.
+  Game-specific critical health, starvation or severe body temperature
+  interrupts rest and prevents starting another session until safe.
+  Normal health/satiety/temperature simulation still runs.
+
+Weather and crop growth advance on calendar boundaries; stove burns,
+food ages and drying proceeds during the entire rest period. There is no
+automatic refill, invulnerability or healing bonus. Energy and active
+session progress are persistent (save version 9); older saves start fully
+rested and awake. Manual tests: try a warm and a cold rest, walk with low
+energy, sleep across midnight, abort, and F5/F9 during sleep. This is a
+fictional gameplay model and the values need balancing for the first winter.
+
 ## Next priorities
 
 Eating selected food, nutrition, farmhouse shelter, wood heating, weather
 wear/heat transfer, and paid house repairs and insulation upgrades are now
 implemented. Replanting requires tilling again. Food storage, per-lot spoilage and drying now support preparation for winter.
+Sleep, rest and exhaustion add a daily rhythm.
 
-1. Sleep, rest and exhaustion.
-2. Survival failure/recovery flow.
-3. First playable winter: balance resources, weather, food and fuel.
-4. Small village, relationships, trade and support for NPCs after the farm
+1. Survival failure/recovery flow.
+2. First playable winter: balance resources, weather, food and fuel.
+3. Small village, relationships, trade and support for NPCs after the farm
    survival loop is stable.

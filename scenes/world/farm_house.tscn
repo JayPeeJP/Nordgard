@@ -9,6 +9,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/objects/preservation_station.tscn" id="6"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/bed_station.tscn" id="7"]
+
 [sub_resource type="RectangleShape2D" id="WallHorizontal"]
 size = Vector2(220, 16)
 
@@ -225,6 +227,9 @@ position = Vector2(-62, -40)
 
 [node name="PreservationRack" parent="Interior" instance=ExtResource("6")]
 position = Vector2(0, -46)
+
+[node name="Bed" parent="Interior" instance=ExtResource("7")]
+position = Vector2(-60, 29)
 
 [node name="BackWall" type="StaticBody2D" parent="."]
 position = Vector2(0, -74)

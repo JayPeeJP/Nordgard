@@ -127,6 +127,7 @@ func till_soil() -> void:
 		return
 
 	soil_state = SoilState.TILLED
+	PlayerRest.spend_energy(PlayerRest.TILL_COST)
 
 	print("Jorden ble bearbeidet.")
 
@@ -166,6 +167,7 @@ func plant_crop(
 		return
 
 	attach_crop(crop)
+	PlayerRest.spend_energy(PlayerRest.PLANT_COST)
 	print(crop_name, " plantet.")
 
 
@@ -203,9 +205,12 @@ func water() -> void:
 		return
 
 	var water_amount: float = 20.0
+	var previous_moisture := soil_moisture
 
 	soil_moisture += water_amount
 	soil_moisture = clampf(soil_moisture, 0.0, 100.0)
+	if soil_moisture > previous_moisture:
+		PlayerRest.spend_energy(PlayerRest.WATER_COST)
 
 	print(
 		"Jorden ble vannet. Jordfuktighet: ",

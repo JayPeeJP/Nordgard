@@ -1,4 +1,4 @@
-# Save system (version 8)
+# Save system (version 9)
 
 ## Playing
 
@@ -18,7 +18,7 @@ and body temperature, indoor house temperature and whether the player is
 inside, the remaining burn time in the wood stove, house condition and
 insulation, food freshness lots in inventory and world drops, and the cellar
 inventory, plus raw or dried food and accumulated heated minutes on the
-drying rack. Loading does not consume seeds or fuel, age crops or the house,
+drying rack, plus player energy and active rest/sleep progress. Loading does not consume seeds or fuel, age crops or the house,
 advance the survival simulation, or recreate harvested trees and collected
 items.
 
@@ -31,9 +31,10 @@ If no valid save can be loaded, the current game is unchanged.
 
 ## Scope and compatibility
 
-Version 8 stores the drying rack. Version 7 stores freshness and the food
+Version 9 stores energy and sleep/rest sessions. Version 8 stores the drying
+rack. Version 7 stores freshness and the food
 cellar. Version 6 introduced bounded stove heating, repeat tilling and paid
-house maintenance. Versions 1–7 still load.
+house maintenance. Versions 1–8 still load.
 Version 1 initializes health and satiety at 100% and body temperature at
 37.0 °C; version 2 preserves all existing vitals. Both start with an unheated
 house at the saved outdoor temperature and the player outside. If an old
@@ -46,14 +47,16 @@ and indoor/outdoor position. Versions 1–4 introduce the default house
 condition (75%) and insulation (60%); version 5 preserves existing quality.
 For older saves, normalize unrealistic previous stove overheating once: the
 restored indoor temperature is at most the greater of 30 °C and the saved
-outdoor temperature. Versions 6–8 keep legitimate high ambient temperatures.
+outdoor temperature. Versions 6–9 keep legitimate high ambient temperatures.
 Repaired/upgrade quality and spent wood are already stored in the house and
 inventory dictionaries; the open maintenance menu is not persistent.
 Versions 1–6 had no shelf-life history: existing food starts fresh and the
 new cellar is empty. The food storage menu is not saved.
 Version 7 preserves existing food freshness and cellar contents exactly, with
 the new drying rack empty. The drying menu is not persistent.
-F5 upgrades the save to version 8 and keeps the previous valid file as a
+Versions 1–8 start with 100 energy and no active rest session. All older
+fields are retained according to their original supported version.
+F5 upgrades the save to version 9 and keeps the previous valid file as a
 backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
 requires a save migration, or a new save. As the world expands, add persistent
@@ -78,6 +81,7 @@ godot --headless --path . res://tests/gameplay_fixes_test.tscn
 godot --headless --path . res://tests/house_maintenance_test.tscn
 godot --headless --path . res://tests/food_storage_test.tscn
 godot --headless --path . res://tests/food_preservation_test.tscn
+godot --headless --path . res://tests/player_rest_test.tscn
 ```
 
 To exercise both real keyboard shortcuts in two independent Godot processes
@@ -107,7 +111,7 @@ The stove continues burning as game time advances, whether inside or outside;
 there is no real-world offline consumption while the game is closed.
 
 House condition and insulation are finite numbers within 0–100. Versions
-5–8 require both values. Heat transfer and the HUD multiplier are derived from
+5–9 require both values. Heat transfer and the HUD multiplier are derived from
 these saved values and current weather; no extra derived state is stored.
 Wear occurs only while the game clock advances, not on weather refresh, save
 load, or while the game is closed.
@@ -119,7 +123,7 @@ distinguish freshly prepared plots from previously harvested plots.
 
 ## Food freshness
 
-Versions 7–8 require a `food_batches` array for each nonempty hotbar slot,
+Versions 7–9 require a `food_batches` array for each nonempty hotbar slot,
 stored food and world drop. Non-perishable items use an empty array;
 perishable items store positive quantities and remaining integer freshness
 units per lot. Their quantities must sum exactly to the parent amount.
@@ -134,7 +138,7 @@ the previous version in the regular backup when upgrading.
 
 ## Drying rack
 
-Version 8 requires a `food_preservation` dictionary containing
+Versions 8–9 require a `food_preservation` dictionary containing
 `contents` (null or a valid food slot of 1–10 units) and `heated_minutes`
 (0–120). Empty rack requires zero progress; raw food requires less than
 120 heated minutes and a supported raw ingredient; ready output requires
@@ -144,3 +148,20 @@ and starts the rack empty, without refreshing any existing food.
 Loading never spends fuel or advances drying. Save during a paused batch,
 load, relight the stove and verify progress resumes; save and reload the
 finished food as well.
+
+## Sleep, rest and energy
+
+Version 9 requires a `rest` dictionary: finite energy (0–100), mode
+(0 awake, 1 resting, 2 sleeping), total and remaining session minutes.
+An awake player has both minute fields zero. A rest session is 60 minutes;
+a sleep session is up to 720 minutes. Both require positive remaining time,
+remaining time no larger than duration, and a player inside the farmhouse
+within reach of the bed with non-critical survival stats. Invalid values
+are rejected before changing the farm.
+
+An active saved session restores the exact elapsed time, energy, food
+freshness, stove fuel and drying progression. It reopens the bed progress
+menu and resumes game-time acceleration, not the real-world elapsed time.
+Closing the game has no offline effect. E/Esc cancels a loaded session.
+When a session ends or is cancelled normal/test clock speed returns.
+The old test-time toggle itself is still session-local, not saved.

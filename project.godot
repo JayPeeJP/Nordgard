@@ -27,6 +27,7 @@ HouseClimate="*res://autoload/house_climate.gd"
 FoodStorage="*res://autoload/food_storage.gd"
 FoodPreservation="*res://autoload/food_preservation.gd"
 PlayerVitals="*res://autoload/player_vitals.gd"
+PlayerRest="*res://autoload/player_rest.gd"
 SaveManager="*res://autoload/save_manager.gd"
 
 [display]

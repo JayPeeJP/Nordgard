@@ -24,14 +24,17 @@ var seasons: Array[String] = [
 ]
 
 const TEST_TIME_INTERVAL := 0.001
+const REST_TIME_INTERVAL := 0.008
 var test_time_enabled := false
+var rest_time_enabled := false
 var _timer: float = 0.0
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("toggle_test_time"):
 		get_viewport().set_input_as_handled()
-		set_test_time(not test_time_enabled)
+		if not rest_time_enabled:
+			set_test_time(not test_time_enabled)
 
 
 func set_test_time(enabled: bool) -> void:
@@ -42,7 +45,15 @@ func set_test_time(enabled: bool) -> void:
 	test_time_changed.emit(enabled)
 
 
+func set_rest_time(enabled: bool) -> void:
+	if rest_time_enabled != enabled:
+		rest_time_enabled = enabled
+		_timer = 0.0
+
+
 func get_minute_interval() -> float:
+	if rest_time_enabled:
+		return REST_TIME_INTERVAL
 	return TEST_TIME_INTERVAL if test_time_enabled else maxf(real_seconds_per_game_minute, 0.001)
 
 
