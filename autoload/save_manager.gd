@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 1
+const SAVE_VERSION := 2
+const LEGACY_SAVE_VERSION := 1
 const SAVE_PATH := "user://nordgard_save.json"
 const FARM_PATH := "res://scenes/world/farm.tscn"
 const WORLD_ITEM_PATH := "res://scenes/objects/world_item.tscn"
@@ -48,7 +49,7 @@ func save_game(path: String = SAVE_PATH) -> bool:
 	var previous := _read_data(path)
 	var previous_valid := validate_state(previous, template)
 	template.free()
-	if previous.has("version") and previous["version"] != SAVE_VERSION:
+	if previous.has("version") and not _supported_version(previous["version"]):
 		return _report("Lagringen har en ukjent versjon.", false)
 	if not valid:
 		return _report("Kunne ikke lagre ugyldig spilltilstand.", false)
@@ -116,7 +117,7 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	var loaded_backup := false
 	# Do not overwrite or mutate an active game if the save is malformed.
 	# Future save versions must not silently fall back to an older save.
-	if data.has("version") and data["version"] != SAVE_VERSION:
+	if data.has("version") and not _supported_version(data["version"]):
 		template.free()
 		return _report("Lagringen har en ukjent versjon.", false)
 	if not validate_state(data, template):
@@ -207,6 +208,7 @@ func capture_state(farm: Node) -> Dictionary:
 			"days_remaining": Weather.weather_days_remaining
 		},
 		"inventory": {"slots": slots, "selected_slot": Inventory.selected_slot_index},
+		"vitals": PlayerVitals.capture_state(),
 		"plots": plots,
 		"trees": trees,
 		"world_items": items
@@ -219,6 +221,10 @@ func _encode_position(value: Vector2) -> Array:
 
 func _decode_position(value: Array) -> Vector2:
 	return Vector2(float(value[0]), float(value[1]))
+
+
+func _supported_version(version: Variant) -> bool:
+	return version == SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -242,13 +248,21 @@ func _item(value: Variant) -> ItemData:
 # Validate all fields before replacing the running scene. JSON numbers
 # decode as floats, so integer fields are checked and explicitly converted.
 func validate_state(data: Dictionary, template: Node) -> bool:
-	if data.get("version") != SAVE_VERSION or data.get("scene") != FARM_PATH or not _position(data.get("player_position")):
+	if not _supported_version(data.get("version")) or data.get("scene") != FARM_PATH or not _position(data.get("player_position")):
 		return false
 	for key in ["time", "weather", "inventory", "plots", "trees"]:
 		if not data.get(key) is Dictionary:
 			return false
 	if not data.get("world_items") is Array:
 		return false
+	if data["version"] == SAVE_VERSION:
+		if not data.get("vitals") is Dictionary:
+			return false
+		var vitals: Dictionary = data["vitals"]
+		if not _number(vitals.get("health"), 0, PlayerVitals.MAX_HEALTH) or not _number(vitals.get("satiety"), 0, PlayerVitals.MAX_SATIETY):
+			return false
+		if not _number(vitals.get("body_temperature"), PlayerVitals.MIN_BODY_TEMPERATURE, PlayerVitals.MAX_BODY_TEMPERATURE):
+			return false
 
 	var time: Dictionary = data["time"]
 	if not _integer(time.get("days_per_season"), 1, 365) or not _integer(time.get("year"), 1, 1000000):
@@ -378,7 +392,14 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 		farm.add_child(world_item)
 		world_item.global_position = _decode_position(item["position"])
 
-	# Do not emit a day or season change here: loading must not age crops,
+	# Version 1 saves did not track vitals. Upgrade on the next save, with
+	# full health/satiety and normal temperature, without losing the farm.
+	var vitals: Dictionary = PlayerVitals.default_state()
+	if data["version"] == SAVE_VERSION:
+		vitals = data["vitals"]
+	PlayerVitals.restore_state(vitals)
+
+	# Do not emit a minute, day or season change here: loading must not age crops,
 	# generate new weather, or advance the calendar.
 	GameTime.time_changed.emit(GameTime.day, GameTime.hour, GameTime.minute)
 	Weather.weather_changed.emit(Weather.current_weather, Weather.current_temperature)

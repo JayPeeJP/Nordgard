@@ -10,11 +10,18 @@ extends Control
 @onready var crop_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/CropLabel
 
 
+@onready var health_bar: ProgressBar = $SurvivalPanel/Margin/Vitals/HealthBar
+@onready var satiety_bar: ProgressBar = $SurvivalPanel/Margin/Vitals/SatietyBar
+@onready var body_temperature_label: Label = $SurvivalPanel/Margin/Vitals/BodyTemperatureLabel
+@onready var warnings_label: Label = $SurvivalPanel/Margin/Vitals/WarningsLabel
+@onready var time_mode_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/TimeModeLabel
 @onready var save_status_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/SaveStatusLabel
 
 
 func _ready() -> void:
 	SaveManager.status_changed.connect(_on_save_status)
+	PlayerVitals.vitals_changed.connect(update_vitals)
+	GameTime.test_time_changed.connect(update_time_mode)
 
 	Inventory.inventory_changed.connect(update_inventory)
 	GameTime.time_changed.connect(update_time)
@@ -30,6 +37,25 @@ func _ready() -> void:
 	)
 	update_tool(ToolManager.get_selected_tool())
 	update_selected_slot(Inventory.selected_slot_index)
+	update_vitals(PlayerVitals.health, PlayerVitals.satiety, PlayerVitals.body_temperature)
+	update_time_mode(GameTime.test_time_enabled)
+
+
+func update_vitals(health: float, satiety: float, body_temperature: float) -> void:
+	health_bar.value = health
+	satiety_bar.value = satiety
+	body_temperature_label.text = "Kropp: " + ("%.1f" % body_temperature).replace(".", ",") + " °C"
+	if body_temperature < PlayerVitals.COLD_DAMAGE_THRESHOLD or body_temperature > PlayerVitals.HEAT_DAMAGE_THRESHOLD:
+		body_temperature_label.modulate = Color(1, 0.65, 0.55)
+	else:
+		body_temperature_label.modulate = Color.WHITE
+	var warnings: PackedStringArray = PlayerVitals.get_warnings()
+	warnings_label.text = "\n".join(warnings)
+	warnings_label.visible = not warnings.is_empty()
+
+
+func update_time_mode(enabled: bool) -> void:
+	time_mode_label.text = "Testtid aktiv | T: Normal" if enabled else "T: Aktiver testtid"
 
 
 func update_inventory() -> void:

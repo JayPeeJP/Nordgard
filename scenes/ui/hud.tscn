@@ -2,6 +2,20 @@
 
 [ext_resource type="Script" uid="uid://b0mvhdfdp2lf7" path="res://scripts/ui/hud.gd" id="1_0mwgc"]
 
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health"]
+bg_color = Color(0.26, 0.65, 0.35, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_satiety"]
+bg_color = Color(0.76, 0.50, 0.21, 1)
+corner_radius_top_left = 3
+corner_radius_top_right = 3
+corner_radius_bottom_left = 3
+corner_radius_bottom_right = 3
+
 [node name="HUD" type="Control" unique_id=1761938174]
 layout_mode = 3
 anchors_preset = 15
@@ -36,6 +50,11 @@ text = "År 1"
 [node name="TimeLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer" unique_id=61501149]
 layout_mode = 2
 text = "Dag 1 - 08:00"
+
+[node name="TimeModeLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 12
+text = "T: Aktiver testtid"
 
 [node name="WeatherLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer" unique_id=1632456033]
 layout_mode = 2
@@ -74,3 +93,57 @@ visible = false
 layout_mode = 2
 theme_override_font_sizes/font_size = 12
 autowrap_mode = 2
+
+
+[node name="SurvivalPanel" type="PanelContainer" parent="."]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 12.0
+offset_right = 206.0
+offset_bottom = 52.0
+mouse_filter = 2
+
+[node name="Margin" type="MarginContainer" parent="SurvivalPanel"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/margin_left = 10
+theme_override_constants/margin_top = 8
+theme_override_constants/margin_right = 10
+theme_override_constants/margin_bottom = 8
+
+[node name="Vitals" type="VBoxContainer" parent="SurvivalPanel/Margin"]
+layout_mode = 2
+mouse_filter = 2
+theme_override_constants/separation = 5
+
+[node name="HealthLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
+layout_mode = 2
+text = "Helse"
+
+[node name="HealthBar" type="ProgressBar" parent="SurvivalPanel/Margin/Vitals"]
+custom_minimum_size = Vector2(150, 18)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_health")
+value = 100.0
+
+[node name="SatietyLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
+layout_mode = 2
+text = "Metthet"
+
+[node name="SatietyBar" type="ProgressBar" parent="SurvivalPanel/Margin/Vitals"]
+custom_minimum_size = Vector2(150, 18)
+layout_mode = 2
+mouse_filter = 2
+theme_override_styles/fill = SubResource("StyleBoxFlat_satiety")
+value = 100.0
+
+[node name="BodyTemperatureLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
+layout_mode = 2
+text = "Kropp: 37,0 °C"
+
+[node name="WarningsLabel" type="Label" parent="SurvivalPanel/Margin/Vitals"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.73, 0.43, 1)
+theme_override_font_sizes/font_size = 13
