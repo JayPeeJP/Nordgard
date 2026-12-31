@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 2
+const SAVE_VERSION := 3
+const VITALS_SAVE_VERSION := 2
 const LEGACY_SAVE_VERSION := 1
 const SAVE_PATH := "user://nordgard_save.json"
 const FARM_PATH := "res://scenes/world/farm.tscn"
@@ -209,6 +210,7 @@ func capture_state(farm: Node) -> Dictionary:
 		},
 		"inventory": {"slots": slots, "selected_slot": Inventory.selected_slot_index},
 		"vitals": PlayerVitals.capture_state(),
+		"house": HouseClimate.capture_state(),
 		"plots": plots,
 		"trees": trees,
 		"world_items": items
@@ -224,7 +226,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -255,13 +257,28 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			return false
 	if not data.get("world_items") is Array:
 		return false
-	if data["version"] == SAVE_VERSION:
+	if data["version"] >= VITALS_SAVE_VERSION:
 		if not data.get("vitals") is Dictionary:
 			return false
 		var vitals: Dictionary = data["vitals"]
 		if not _number(vitals.get("health"), 0, PlayerVitals.MAX_HEALTH) or not _number(vitals.get("satiety"), 0, PlayerVitals.MAX_SATIETY):
 			return false
 		if not _number(vitals.get("body_temperature"), PlayerVitals.MIN_BODY_TEMPERATURE, PlayerVitals.MAX_BODY_TEMPERATURE):
+			return false
+	if data["version"] == SAVE_VERSION:
+		if not data.get("house") is Dictionary:
+			return false
+		var house_data: Dictionary = data["house"]
+		if not _number(house_data.get("indoor_temperature"), HouseClimate.MIN_TEMPERATURE, HouseClimate.MAX_TEMPERATURE):
+			return false
+		if not house_data.get("player_inside") is bool:
+			return false
+		var house := template.get_node_or_null("House") as FarmHouse
+		if house == null:
+			return false
+		# The inside flag and saved player location must agree.
+		# The detached farm scene has an identity root transform.
+		if house.contains_interior_position(_decode_position(data["player_position"])) != house_data["player_inside"]:
 			return false
 
 	var time: Dictionary = data["time"]
@@ -367,8 +384,18 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	Inventory.inventory_changed.emit()
 
 	var player := farm.get_node("Player") as CharacterBody2D
-	player.global_position = _decode_position(data["player_position"])
+	var house := farm.get_node("House") as FarmHouse
+	var player_position := _decode_position(data["player_position"])
+	var house_state := HouseClimate.default_state(Weather.current_temperature)
+	if data["version"] == SAVE_VERSION:
+		house_state = data["house"]
+	elif house.blocks_legacy_position(player_position):
+		# Old saves may have been made where the newly added house stands.
+		# Move those players to the doorway instead of trapping them in a wall.
+		player_position = house.outside_spawn.global_position
+	player.global_position = player_position
 	player.velocity = Vector2.ZERO
+	HouseClimate.restore_state(house_state)
 
 	# Start from a fresh farm, remove its default drops, and restore the
 	# exact saved survivors and drops (including partially collected items).
@@ -395,7 +422,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	# Version 1 saves did not track vitals. Upgrade on the next save, with
 	# full health/satiety and normal temperature, without losing the farm.
 	var vitals: Dictionary = PlayerVitals.default_state()
-	if data["version"] == SAVE_VERSION:
+	if data["version"] >= VITALS_SAVE_VERSION:
 		vitals = data["vitals"]
 	PlayerVitals.restore_state(vitals)
 

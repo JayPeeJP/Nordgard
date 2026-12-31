@@ -23,6 +23,7 @@ ToolManager="*res://autoload/tool_manager.gd"
 CropManager="*res://autoload/crop_manager.gd"
 Inventory="*res://autoload/inventory.gd"
 Weather="*res://autoload/weather.gd"
+HouseClimate="*res://autoload/house_climate.gd"
 PlayerVitals="*res://autoload/player_vitals.gd"
 SaveManager="*res://autoload/save_manager.gd"
 
