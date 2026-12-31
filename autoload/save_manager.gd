@@ -2,7 +2,9 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 9
+const SAVE_VERSION := 10
+const REST_SAVE_VERSION := 9
+const LEGACY_ZERO_HEALTH_RECOVERY := 25.0
 const PRESERVATION_SAVE_VERSION := 8
 const FRESHNESS_SAVE_VERSION := 7
 const BOUNDED_HEAT_SAVE_VERSION := 6
@@ -44,6 +46,8 @@ func _report(message: String, success: bool) -> bool:
 func save_game(path: String = SAVE_PATH) -> bool:
 	if _busy or not is_farm(get_tree().current_scene):
 		return false
+	if SurvivalFailure.dead or PlayerVitals.health <= 0.0:
+		return _report("Kan ikke lagre etter at spilleren er død.", false)
 	var farm := get_tree().current_scene
 	var data := capture_state(farm)
 	var packed := load(FARM_PATH) as PackedScene
@@ -153,6 +157,49 @@ func load_game(path: String = SAVE_PATH) -> bool:
 	return _report("Sikkerhetskopi lastet." if loaded_backup else "Spillet er lastet.", true)
 
 
+# Start a new farm without touching the primary save or its backup.
+# Confirmation lives in the death menu; this resets all session singletons
+# only after Godot has successfully replaced the scene.
+func start_new_game() -> bool:
+	if _busy or not is_farm(get_tree().current_scene):
+		return false
+	var packed := load(FARM_PATH) as PackedScene
+	if packed == null:
+		return _report("Kunne ikke opprette en ny gård.", false)
+	_busy = true
+	var was_processing := GameTime.is_processing()
+	GameTime.set_process(false)
+	var error := get_tree().change_scene_to_packed(packed)
+	if error != OK:
+		GameTime.set_process(was_processing)
+		_busy = false
+		return _report("Kunne ikke opprette en ny gård.", false)
+	await get_tree().scene_changed
+	var farm := get_tree().current_scene
+	GameTime.reset_calendar()
+	# Fresh plots entered the tree under the old calendar. Normalize their
+	# weather markers before generating the new day's starting weather.
+	for child in farm.get_children():
+		if child is FarmPlot:
+			child.last_weather_day = GameTime.total_day
+	Weather.reset_to_start()
+	Inventory.reset_to_start()
+	FoodStorage.restore_state({})
+	FoodPreservation.restore_state({})
+	HouseClimate.restore_state(HouseClimate.default_state(Weather.current_temperature))
+	PlayerVitals.restore_state(PlayerVitals.default_state())
+	PlayerRest.restore_state(PlayerRest.default_state())
+	SurvivalFailure.clear()
+	GameTime.time_changed.emit(GameTime.day, GameTime.hour, GameTime.minute)
+	GameTime.set_process(was_processing)
+	_busy = false
+	return _report("Ny gård startet. Tidligere lagring beholdt.", true)
+
+
+func has_recovery_file(path: String = SAVE_PATH) -> bool:
+	return FileAccess.file_exists(path) or FileAccess.file_exists(path + ".bak")
+
+
 func capture_state(farm: Node) -> Dictionary:
 	var slots: Array = []
 	for slot in Inventory.slots:
@@ -236,7 +283,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -337,6 +384,8 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			return false
 		if not _number(vitals.get("body_temperature"), PlayerVitals.MIN_BODY_TEMPERATURE, PlayerVitals.MAX_BODY_TEMPERATURE):
 			return false
+		if data["version"] >= SAVE_VERSION and float(vitals["health"]) <= 0.0:
+			return false
 	if data["version"] >= HOUSE_SAVE_VERSION:
 		if not data.get("house") is Dictionary:
 			return false
@@ -359,7 +408,7 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 		if house.contains_interior_position(_decode_position(data["player_position"])) != house_data["player_inside"]:
 			return false
 
-	if data["version"] >= SAVE_VERSION and not _valid_rest(data, template):
+	if data["version"] >= REST_SAVE_VERSION and not _valid_rest(data, template):
 		return false
 
 	var time: Dictionary = data["time"]
@@ -463,6 +512,7 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 
 
 func _restore_state(farm: Node, data: Dictionary) -> void:
+	SurvivalFailure.clear()
 	var time: Dictionary = data["time"]
 	GameTime.days_per_season = int(time["days_per_season"])
 	GameTime.day = int(time["day"])
@@ -542,9 +592,13 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	# full health/satiety and normal temperature, without losing the farm.
 	var vitals: Dictionary = PlayerVitals.default_state()
 	if data["version"] >= VITALS_SAVE_VERSION:
-		vitals = data["vitals"]
+		vitals = data["vitals"].duplicate()
+		# Earlier versions allowed playing at zero health. Give those saves
+		# a one-time chance to recover while preserving the rest of the farm.
+		if data["version"] < SAVE_VERSION and float(vitals["health"]) <= 0.0:
+			vitals["health"] = LEGACY_ZERO_HEALTH_RECOVERY
 	PlayerVitals.restore_state(vitals)
-	PlayerRest.restore_state(data["rest"] if data["version"] >= SAVE_VERSION else PlayerRest.default_state())
+	PlayerRest.restore_state(data["rest"] if data["version"] >= REST_SAVE_VERSION else PlayerRest.default_state())
 
 	# Do not emit a minute, day or season change here: loading must not age crops,
 	# generate new weather, or advance the calendar.

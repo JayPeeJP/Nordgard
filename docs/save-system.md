@@ -1,4 +1,4 @@
-# Save system (version 9)
+# Save system (version 10)
 
 ## Playing
 
@@ -27,14 +27,21 @@ data directory, outside the Git repository. Godot's Project > Open User Data
 Folder can locate this directory. A subsequent successful save retains the
 previous file as `nordgard_save.json.bak`. The loader tries this backup if the
 primary is missing or damaged; it never silently loads an unsupported version.
-If no valid save can be loaded, the current game is unchanged.
+If no valid save can be loaded, the current game is unchanged. After death, F5
+is blocked and F9 (or the death menu) can recover the last valid save. Starting
+a new farm from the death menu requires confirmation and leaves both existing
+save files unchanged until the player explicitly saves again.
 
 ## Scope and compatibility
 
+Version 10 requires living player health (> 0). Death is a session state,
+not a saved game. Versions 2–9 with zero health (allowed before death was
+implemented) load with 25 health and all other progress preserved; the next
+successful F5 upgrades the file and enforces the new rule.
 Version 9 stores energy and sleep/rest sessions. Version 8 stores the drying
 rack. Version 7 stores freshness and the food
 cellar. Version 6 introduced bounded stove heating, repeat tilling and paid
-house maintenance. Versions 1–8 still load.
+house maintenance. Versions 1–9 still load.
 Version 1 initializes health and satiety at 100% and body temperature at
 37.0 °C; version 2 preserves all existing vitals. Both start with an unheated
 house at the saved outdoor temperature and the player outside. If an old
@@ -47,7 +54,7 @@ and indoor/outdoor position. Versions 1–4 introduce the default house
 condition (75%) and insulation (60%); version 5 preserves existing quality.
 For older saves, normalize unrealistic previous stove overheating once: the
 restored indoor temperature is at most the greater of 30 °C and the saved
-outdoor temperature. Versions 6–9 keep legitimate high ambient temperatures.
+outdoor temperature. Versions 6–10 keep legitimate high ambient temperatures.
 Repaired/upgrade quality and spent wood are already stored in the house and
 inventory dictionaries; the open maintenance menu is not persistent.
 Versions 1–6 had no shelf-life history: existing food starts fresh and the
@@ -56,7 +63,7 @@ Version 7 preserves existing food freshness and cellar contents exactly, with
 the new drying rack empty. The drying menu is not persistent.
 Versions 1–8 start with 100 energy and no active rest session. All older
 fields are retained according to their original supported version.
-F5 upgrades the save to version 9 and keeps the previous valid file as a
+F5 upgrades the save to version 10 and keeps the previous valid file as a
 backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
 requires a save migration, or a new save. As the world expands, add persistent
@@ -82,6 +89,7 @@ godot --headless --path . res://tests/house_maintenance_test.tscn
 godot --headless --path . res://tests/food_storage_test.tscn
 godot --headless --path . res://tests/food_preservation_test.tscn
 godot --headless --path . res://tests/player_rest_test.tscn
+godot --headless --path . res://tests/survival_failure_test.tscn
 ```
 
 To exercise both real keyboard shortcuts in two independent Godot processes
@@ -91,6 +99,15 @@ on Linux, isolate the user data directory so the test cannot touch your save:
 test_data=$(mktemp -d)
 XDG_DATA_HOME="$test_data" godot --headless --path . res://tests/save_system_test.tscn -- --restart-write
 XDG_DATA_HOME="$test_data" godot --headless --path . res://tests/save_system_test.tscn -- --restart-read
+rm -rf "$test_data"
+```
+
+For the death screen, recovery buttons, and actual F5/F9 events, run with a
+fresh isolated data directory:
+
+```sh
+test_data=$(mktemp -d)
+XDG_DATA_HOME="$test_data" NORDGARD_DEATH_TEST_ISOLATED=1 godot --headless --path . res://tests/survival_failure_test.tscn
 rm -rf "$test_data"
 ```
 
@@ -111,7 +128,7 @@ The stove continues burning as game time advances, whether inside or outside;
 there is no real-world offline consumption while the game is closed.
 
 House condition and insulation are finite numbers within 0–100. Versions
-5–9 require both values. Heat transfer and the HUD multiplier are derived from
+5–10 require both values. Heat transfer and the HUD multiplier are derived from
 these saved values and current weather; no extra derived state is stored.
 Wear occurs only while the game clock advances, not on weather refresh, save
 load, or while the game is closed.
@@ -123,7 +140,7 @@ distinguish freshly prepared plots from previously harvested plots.
 
 ## Food freshness
 
-Versions 7–9 require a `food_batches` array for each nonempty hotbar slot,
+Versions 7–10 require a `food_batches` array for each nonempty hotbar slot,
 stored food and world drop. Non-perishable items use an empty array;
 perishable items store positive quantities and remaining integer freshness
 units per lot. Their quantities must sum exactly to the parent amount.
@@ -138,7 +155,7 @@ the previous version in the regular backup when upgrading.
 
 ## Drying rack
 
-Versions 8–9 require a `food_preservation` dictionary containing
+Versions 8–10 require a `food_preservation` dictionary containing
 `contents` (null or a valid food slot of 1–10 units) and `heated_minutes`
 (0–120). Empty rack requires zero progress; raw food requires less than
 120 heated minutes and a supported raw ingredient; ready output requires
@@ -151,7 +168,7 @@ finished food as well.
 
 ## Sleep, rest and energy
 
-Version 9 requires a `rest` dictionary: finite energy (0–100), mode
+Versions 9–10 require a `rest` dictionary: finite energy (0–100), mode
 (0 awake, 1 resting, 2 sleeping), total and remaining session minutes.
 An awake player has both minute fields zero. A rest session is 60 minutes;
 a sleep session is up to 720 minutes. Both require positive remaining time,

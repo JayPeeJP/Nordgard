@@ -13,6 +13,7 @@ var food_rows: Dictionary = {}
 
 
 func _ready() -> void:
+	SurvivalFailure.state_changed.connect(_on_survival_changed)
 	hide()
 	set_process(false)
 	FoodStorage.storage_requested.connect(_open)
@@ -113,3 +114,8 @@ func _withdraw(item_id: String, quantity: int) -> void:
 		return
 	var moved := FoodStorage.withdraw(item_id, quantity)
 	status_label.text = "Tok ut %d." % moved if moved > 0 else "Ingen plass eller mat."
+
+
+func _on_survival_changed() -> void:
+	if SurvivalFailure.dead:
+		close_panel()

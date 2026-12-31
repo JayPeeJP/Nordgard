@@ -46,6 +46,8 @@ func blocks_stove_position(world_position: Vector2) -> bool:
 
 
 func toggle_door() -> bool:
+	if SurvivalFailure.dead:
+		return false
 	var player := get_parent().get_node_or_null("Player") as CharacterBody2D
 	if player == null or player.global_position.distance_to(door.global_position) > DOOR_REACH:
 		return false

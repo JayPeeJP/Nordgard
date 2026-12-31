@@ -114,6 +114,8 @@ func cancel() -> void:
 
 
 func _on_minute() -> void:
+	if SurvivalFailure.dead:
+		return
 	if not is_resting():
 		energy = maxf(0.0, energy - AWAKE_LOSS_PER_HOUR / 60.0)
 		rest_changed.emit()

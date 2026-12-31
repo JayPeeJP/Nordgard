@@ -14,6 +14,7 @@ var station: PreservationStation
 
 
 func _ready() -> void:
+	SurvivalFailure.state_changed.connect(_on_survival_changed)
 	hide()
 	set_process(false)
 	FoodPreservation.rack_requested.connect(_open)
@@ -108,3 +109,8 @@ func _collect() -> void:
 func _on_action(message: String, _success: bool) -> void:
 	if visible:
 		status_label.text = message
+
+
+func _on_survival_changed() -> void:
+	if SurvivalFailure.dead:
+		close_panel()

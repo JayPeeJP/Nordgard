@@ -19,6 +19,8 @@ func _update_visual() -> void:
 
 
 func can_use() -> bool:
+	if SurvivalFailure.dead:
+		return false
 	if not is_inside_tree() or house == null or not HouseClimate.player_inside:
 		return false
 	var player := house.get_parent().get_node_or_null("Player") as CharacterBody2D

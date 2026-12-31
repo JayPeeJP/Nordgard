@@ -6,7 +6,7 @@ extends CharacterBody2D
 
 
 func _physics_process(_delta: float) -> void:
-	if PlayerRest.is_resting():
+	if SurvivalFailure.dead or PlayerRest.is_resting():
 		velocity = Vector2.ZERO
 		return
 	var direction := Input.get_vector(
@@ -21,7 +21,7 @@ func _physics_process(_delta: float) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if PlayerRest.is_resting():
+	if SurvivalFailure.dead or PlayerRest.is_resting():
 		if event.is_action_pressed("interact") or event.is_action_pressed("eat_food"):
 			get_viewport().set_input_as_handled()
 		return
@@ -33,7 +33,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func interact() -> void:
-	if PlayerRest.is_resting():
+	if SurvivalFailure.dead or PlayerRest.is_resting():
 		return
 	var nearest_item: WorldItem = null
 	var nearest_target: Node2D = null

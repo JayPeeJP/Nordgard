@@ -41,7 +41,7 @@ func run_tests() -> void:
 	check(PlayerVitals.get_warnings().has("Utsultet"), "Empty satiety warning")
 	simulate(1440 * 10, 15.0)
 	check(PlayerVitals.health == 0.0 and PlayerVitals.satiety == 0.0, "Health and satiety clamp at zero")
-	check(PlayerVitals.get_warnings().has("Kritisk helse (test)"), "Zero health has clear prototype warning")
+	check(PlayerVitals.get_warnings().has("Død"), "Zero health has death warning")
 	reset_vitals()
 
 	check(PlayerVitals.get_outdoor_effective_temperature(10.0, "Klart") == 10.0, "Clear weather has no penalty")

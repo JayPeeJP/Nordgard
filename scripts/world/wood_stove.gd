@@ -20,7 +20,7 @@ func _update_fire(minutes: int) -> void:
 func interact() -> void:
 	# The collision body remains present even when the roof is shown. Never
 	# accept wood through a wall, from outside or from across the room.
-	if not HouseClimate.player_inside or house == null:
+	if SurvivalFailure.dead or not HouseClimate.player_inside or house == null:
 		return
 	var player := house.get_parent().get_node_or_null("Player") as CharacterBody2D
 	if player == null or not house.contains_interior_position(player.global_position):

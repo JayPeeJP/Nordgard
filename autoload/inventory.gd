@@ -11,7 +11,13 @@ var slots: Array[InventorySlot] = []
 
 
 func _ready() -> void:
+	reset_to_start()
+
+
+func reset_to_start() -> void:
+	slots.clear()
 	slots.resize(MAX_SLOTS)
+	selected_slot_index = 0
 	add_item("axe", 1)
 	add_item("hoe", 1)
 	add_item("watering_can", 1)
@@ -19,7 +25,7 @@ func _ready() -> void:
 	add_item("potato", 5)
 	add_item("carrot", 15)
 	add_item("wood", 20)
-	update_selected_item()
+	select_slot(0)
 
 
 func get_available_capacity(item_id: String) -> int:
