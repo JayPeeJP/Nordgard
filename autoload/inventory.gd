@@ -37,7 +37,7 @@ func get_available_capacity(item_id: String) -> int:
 
 
 # Returns the number of items that could not fit.
-func add_item(item_id: String, amount: int = 1) -> int:
+func add_item(item_id: String, amount: int = 1, batches: Array = []) -> int:
 	if amount <= 0:
 		return 0
 
@@ -47,11 +47,12 @@ func add_item(item_id: String, amount: int = 1) -> int:
 		return amount
 
 	var remaining := amount
+	var incoming := InventorySlot.new(item, amount, batches)
 	for slot in slots:
 		if slot == null or slot.is_empty() or slot.item.item_id != item_id:
 			continue
 		var to_add := mini(maxi(item.max_stack - slot.amount, 0), remaining)
-		slot.amount += to_add
+		slot.add(to_add, incoming.take(to_add))
 		remaining -= to_add
 		if remaining == 0:
 			break
@@ -63,7 +64,7 @@ func add_item(item_id: String, amount: int = 1) -> int:
 		if slots[i] != null and not slots[i].is_empty():
 			continue
 		var to_add := mini(item.max_stack, remaining)
-		slots[i] = InventorySlot.new(item, to_add)
+		slots[i] = InventorySlot.new(item, to_add, incoming.take(to_add))
 		remaining -= to_add
 
 	if remaining != amount:
@@ -102,7 +103,7 @@ func _remove_from_slot(index: int, item_id: String, amount: int) -> int:
 	if slot == null or slot.is_empty() or slot.item.item_id != item_id:
 		return amount
 	var to_remove := mini(slot.amount, amount)
-	slot.amount -= to_remove
+	slot.take(to_remove)
 	if slot.amount == 0:
 		slots[index] = null
 	return amount - to_remove
@@ -164,3 +165,22 @@ func update_selected_item() -> void:
 
 	if ToolManager.get_selected_tool() != tool:
 		ToolManager.select_tool(tool)
+
+
+# Tick freshness in gameplay time, without rebuilding the HUD every minute.
+func age_food() -> int:
+	var spoiled := 0
+	var changed := false
+	for i in range(slots.size()):
+		var slot := slots[i]
+		if slot == null or slot.item == null or not slot.item.is_perishable():
+			continue
+		var previous_days := slot.remaining_days()
+		var expired := slot.age(ItemData.CARRIED_DECAY)
+		spoiled += expired
+		changed = changed or expired > 0 or previous_days != slot.remaining_days()
+		if slot.is_empty():
+			slots[i] = null
+	if changed:
+		_notify_inventory_changed()
+	return spoiled

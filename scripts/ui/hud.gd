@@ -33,6 +33,7 @@ func _ready() -> void:
 	SaveManager.status_changed.connect(_on_save_status)
 	PlayerVitals.vitals_changed.connect(update_vitals)
 	PlayerVitals.food_action.connect(_on_food_action)
+	FoodStorage.food_spoiled.connect(_on_food_action)
 	HouseClimate.temperature_changed.connect(update_indoor_temperature)
 	HouseClimate.shelter_changed.connect(update_shelter)
 	HouseClimate.stove_changed.connect(update_stove)

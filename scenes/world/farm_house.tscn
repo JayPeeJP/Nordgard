@@ -5,6 +5,8 @@
 [ext_resource type="PackedScene" path="res://scenes/objects/wood_stove.tscn" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/objects/house_maintenance_station.tscn" id="4"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/food_storage_station.tscn" id="5"]
+
 [sub_resource type="RectangleShape2D" id="WallHorizontal"]
 size = Vector2(220, 16)
 
@@ -215,6 +217,9 @@ color = Color(0.39, 0.3, 0.2, 1)
 
 [node name="Stove" parent="Interior" instance=ExtResource("3")]
 position = Vector2(62, -49)
+
+[node name="FoodStorage" parent="Interior" instance=ExtResource("5")]
+position = Vector2(-62, -40)
 
 [node name="BackWall" type="StaticBody2D" parent="."]
 position = Vector2(0, -74)

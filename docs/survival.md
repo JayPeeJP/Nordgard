@@ -228,13 +228,45 @@ remaining wood persist. Close with E/Esc or walk away. The gameplay fixes
 test verifies continuous firing remains bounded and that repeat planting
 requires another hoe pass, including after saving and loading.
 
+## Food storage and shelf life
+
+Enter the farmhouse and approach the floor hatch on the left, marked
+"E: Matlager". Press E. Select food in the hotbar with 1–0, deposit one or
+the selected stack, and withdraw one or all of a food type. Space is shared
+across types (120 food units). A partial transfer leaves any remainder where
+it was. The menu closes when leaving reach or pressing E/Esc.
+
+Initial gameplay balance (not real-world shelf-life advice):
+
+| Food | Carried | Cool cellar |
+| --- | --- | --- |
+| Potato | 14 game days | 56 game days |
+| Carrot | 7 game days | 28 game days |
+
+Food on the ground ages at the carried rate, twice as fast when outdoor
+temperature exceeds 20 °C. The cool cellar uses a constant quarter-rate
+independent of the stove; this represents a separate underground space, not
+a simulated room. Each game minute reduces remaining freshness. Newly
+harvested food is fresh; stacking it with older food preserves each batch's
+age. Consumption and transfers take the oldest part of the selected stack
+first; the hotbar tooltip and cellar label show the oldest lot's projected
+remaining days, rounded up. Spoiled food is removed automatically and is
+unavailable to eat or plant. Inventory and cellar losses give HUD feedback;
+ground losses simply disappear. No offline aging, preservation recipes,
+cooking, rotten-food items or temperature simulation inside the cellar yet.
+
+For testing, save first, then briefly use T to advance time rapidly. Test
+transfers, mixture of old and fresh food, full inventory, spoilage, and F5/F9.
+Return to normal time before continuing the game.
+
 ## Next priorities
 
 Eating selected food, nutrition, farmhouse shelter, wood heating, weather
 wear/heat transfer, and paid house repairs and insulation upgrades are now
-implemented. Replanting requires tilling again.
+implemented. Replanting requires tilling again. Food storage and per-lot
+spoilage now support preparation for winter.
 
-1. Food storage, spoilage and preservation for winter.
+1. Food preservation (drying/salting and longer-term winter supplies).
 2. Sleep/rest and survival failure/recovery flow.
 3. First playable winter: balance resources, weather, food and fuel.
 4. Small village, relationships, trade and support for NPCs after the farm

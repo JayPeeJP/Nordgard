@@ -1,4 +1,4 @@
-# Save system (version 6)
+# Save system (version 7)
 
 ## Playing
 
@@ -16,7 +16,8 @@ health, growth stage and stress, remaining trees and their health, and items on
 the ground (including their quantities), plus the player's health, satiety
 and body temperature, indoor house temperature and whether the player is
 inside, the remaining burn time in the wood stove, house condition and
-insulation. Loading does not consume seeds or fuel, age crops or the house,
+insulation, food freshness lots in inventory and world drops, and the cellar
+inventory. Loading does not consume seeds or fuel, age crops or the house,
 advance the survival simulation, or recreate harvested trees and collected
 items.
 
@@ -29,8 +30,8 @@ If no valid save can be loaded, the current game is unchanged.
 
 ## Scope and compatibility
 
-Version 6 includes bounded stove heating and repeat tilling, plus paid
-house maintenance. Versions 1–5 still load.
+Version 7 stores freshness and the food cellar. Version 6 introduced bounded
+stove heating, repeat tilling and paid house maintenance. Versions 1–6 still load.
 Version 1 initializes health and satiety at 100% and body temperature at
 37.0 °C; version 2 preserves all existing vitals. Both start with an unheated
 house at the saved outdoor temperature and the player outside. If an old
@@ -43,10 +44,12 @@ and indoor/outdoor position. Versions 1–4 introduce the default house
 condition (75%) and insulation (60%); version 5 preserves existing quality.
 For older saves, normalize unrealistic previous stove overheating once: the
 restored indoor temperature is at most the greater of 30 °C and the saved
-outdoor temperature. Version 6 keeps legitimate high ambient temperatures.
+outdoor temperature. Versions 6 and 7 keep legitimate high ambient temperatures.
 Repaired/upgrade quality and spent wood are already stored in the house and
 inventory dictionaries; the open maintenance menu is not persistent.
-F5 upgrades the save to version 6 and keeps the previous valid file as a
+Versions 1–6 had no shelf-life history: existing food starts fresh and the
+new cellar is empty. The food storage menu is not saved.
+F5 upgrades the save to version 7 and keeps the previous valid file as a
 backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
 requires a save migration, or a new save. As the world expands, add persistent
@@ -69,6 +72,7 @@ godot --headless --path . res://tests/stove_test.tscn
 godot --headless --path . res://tests/house_insulation_test.tscn
 godot --headless --path . res://tests/gameplay_fixes_test.tscn
 godot --headless --path . res://tests/house_maintenance_test.tscn
+godot --headless --path . res://tests/food_storage_test.tscn
 ```
 
 To exercise both real keyboard shortcuts in two independent Godot processes
@@ -98,7 +102,7 @@ The stove continues burning as game time advances, whether inside or outside;
 there is no real-world offline consumption while the game is closed.
 
 House condition and insulation are finite numbers within 0–100. Versions
-5 and 6 require both values. Heat transfer and the HUD multiplier are derived from
+5–7 require both values. Heat transfer and the HUD multiplier are derived from
 these saved values and current weather; no extra derived state is stored.
 Wear occurs only while the game clock advances, not on weather refresh, save
 load, or while the game is closed.
@@ -107,3 +111,18 @@ After harvesting or clearing a dead/rotten crop, its empty plot is unprepared
 and must be tilled again. Version 6 persists this through the existing soil
 state. Old empty tilled plots remain tilled because older saves do not
 distinguish freshly prepared plots from previously harvested plots.
+
+## Food freshness
+
+Version 7 requires a `food_batches` array for each nonempty hotbar slot,
+stored food and world drop. Non-perishable items use an empty array;
+perishable items store positive quantities and remaining integer freshness
+units per lot. Their quantities must sum exactly to the parent amount.
+The `food_storage` dictionary contains up to 120 food items across all
+types. The loader validates them before replacing the farm.
+
+Freshness changes only on elapsed game minutes. Saving, loading, visiting
+the cellar, or closing the game does not age or refresh any food. Move
+part of an older stack into the cellar, save and load, withdraw it, and
+check that the exact remaining freshness follows the food. F5 preserves
+the previous version in the regular backup when upgrading.
