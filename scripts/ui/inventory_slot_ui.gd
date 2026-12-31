@@ -38,3 +38,5 @@ func set_slot(slot: InventorySlot) -> void:
 		amount_label.text = ""
 
 	tooltip_text = slot.item.display_name
+	if slot.item.is_edible():
+		tooltip_text += "\nMat: +" + str(slot.item.satiety_restore) + " metthet (F)"

@@ -10,11 +10,23 @@ extends Control
 @onready var crop_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/CropLabel
 
 
+@onready var health_bar: ProgressBar = $SurvivalPanel/Margin/Vitals/HealthBar
+@onready var satiety_bar: ProgressBar = $SurvivalPanel/Margin/Vitals/SatietyBar
+@onready var body_temperature_label: Label = $SurvivalPanel/Margin/Vitals/BodyTemperatureLabel
+@onready var warnings_label: Label = $SurvivalPanel/Margin/Vitals/WarningsLabel
+@onready var time_mode_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/TimeModeLabel
+@onready var food_hint_label: Label = $SurvivalPanel/Margin/Vitals/FoodHintLabel
+@onready var food_status_label: Label = $SurvivalPanel/Margin/Vitals/FoodStatusLabel
+@onready var food_feedback_timer: Timer = $FoodFeedbackTimer
 @onready var save_status_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/SaveStatusLabel
 
 
 func _ready() -> void:
 	SaveManager.status_changed.connect(_on_save_status)
+	PlayerVitals.vitals_changed.connect(update_vitals)
+	PlayerVitals.food_action.connect(_on_food_action)
+	food_feedback_timer.timeout.connect(food_status_label.hide)
+	GameTime.test_time_changed.connect(update_time_mode)
 
 	Inventory.inventory_changed.connect(update_inventory)
 	GameTime.time_changed.connect(update_time)
@@ -30,6 +42,25 @@ func _ready() -> void:
 	)
 	update_tool(ToolManager.get_selected_tool())
 	update_selected_slot(Inventory.selected_slot_index)
+	update_vitals(PlayerVitals.health, PlayerVitals.satiety, PlayerVitals.body_temperature)
+	update_time_mode(GameTime.test_time_enabled)
+
+
+func update_vitals(health: float, satiety: float, body_temperature: float) -> void:
+	health_bar.value = health
+	satiety_bar.value = satiety
+	body_temperature_label.text = "Kropp: " + ("%.1f" % body_temperature).replace(".", ",") + " °C"
+	if body_temperature < PlayerVitals.COLD_DAMAGE_THRESHOLD or body_temperature > PlayerVitals.HEAT_DAMAGE_THRESHOLD:
+		body_temperature_label.modulate = Color(1, 0.65, 0.55)
+	else:
+		body_temperature_label.modulate = Color.WHITE
+	var warnings: PackedStringArray = PlayerVitals.get_warnings()
+	warnings_label.text = "\n".join(warnings)
+	warnings_label.visible = not warnings.is_empty()
+
+
+func update_time_mode(enabled: bool) -> void:
+	time_mode_label.text = "Testtid aktiv | T: Normal" if enabled else "T: Aktiver testtid"
 
 
 func update_inventory() -> void:
@@ -84,6 +115,9 @@ func update_tool(tool: ToolManager.Tool) -> void:
 
 func update_selected_slot(_index: int) -> void:
 	var item: ItemData = Inventory.get_selected_item()
+	food_hint_label.text = "F: Spis valgt mat"
+	if item != null and item.is_edible():
+		food_hint_label.text = "F: Spis " + item.display_name.to_lower() + " (+" + str(item.satiety_restore) + ")"
 	if item == null:
 		crop_label.text = "Valgt avling: Ingen"
 		return
@@ -96,3 +130,10 @@ func _on_save_status(message: String, success: bool) -> void:
 	save_status_label.text = message
 	save_status_label.modulate = Color.WHITE if success else Color(1.0, 0.65, 0.55)
 	save_status_label.show()
+
+
+func _on_food_action(message: String, success: bool) -> void:
+	food_status_label.text = message
+	food_status_label.modulate = Color(0.77, 1.0, 0.77) if success else Color(1.0, 0.72, 0.52)
+	food_status_label.show()
+	food_feedback_timer.start()

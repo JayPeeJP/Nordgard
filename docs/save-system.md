@@ -1,4 +1,4 @@
-# Save system (version 1)
+# Save system (version 2)
 
 ## Playing
 
@@ -13,8 +13,9 @@ The HUD confirms success or reports a problem. Saved state includes the player
 position, calendar, current and target temperature, remaining weather-period
 days, all ten inventory slots, selection, soil moisture and tilling, crop age,
 health, growth stage and stress, remaining trees and their health, and items on
-the ground (including their quantities). Loading does not consume seeds, age
-crops or recreate harvested trees and collected items.
+the ground (including their quantities), plus the player's health, satiety
+and body temperature. Loading does not consume seeds, age crops, advance the
+survival simulation or recreate harvested trees and collected items.
 
 The single-slot JSON file lives at `user://nordgard_save.json`, in Godot's user
 data directory, outside the Git repository. Godot's Project > Open User Data
@@ -25,13 +26,16 @@ If no valid save can be loaded, the current game is unchanged.
 
 ## Scope and compatibility
 
-Version 1 supports the current farm scene. Static plots and trees use their
+Version 2 supports the current farm scene. Version 1 saves still load:
+health and satiety start at 100%, body temperature at 37.0 °C. F5 upgrades the
+save to version 2 and keeps the previous valid file as a backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
 requires a save migration, or a new save. As the world expands, add persistent
 object IDs, additional scene registries and migrations. Future survival
 systems must add their fields to the save data. The calendar and weather state
 are saved, but future random weather draws are not guaranteed to be identical.
-The real-time clock speed remains a project test setting, not a saved value.
+The real-time clock speed and T-key test-time mode are session settings, not
+saved values. See [survival.md](survival.md).
 
 ## Verification
 
@@ -56,5 +60,5 @@ rm -rf "$test_data"
 Manual Windows test: start the game, plant a crop, change a tool, collect a
 ground item, chop a tree, move the player and press F5. Stop the game, start
 it again and press F9. Check that the position, inventory, existing crops,
-trees and dropped items match the saved state. The current prototype uses a
-very fast test clock; time will start running again immediately after loading.
+trees, dropped items and vitals match the saved state. Time starts running
+again immediately after loading; T toggles rapid test time if needed.

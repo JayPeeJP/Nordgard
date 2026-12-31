@@ -4,8 +4,10 @@ signal time_changed(day: int, hour: int, minute: int)
 signal day_changed(day: int)
 signal season_changed(season: String)
 signal year_changed(year: int)
+signal minute_advanced
+signal test_time_changed(enabled: bool)
 
-@export_range(0.001, 60.0, 0.001) var real_seconds_per_game_minute: float = 0.001
+@export_range(0.001, 60.0, 0.001) var real_seconds_per_game_minute: float = 0.25
 @export_range(1, 365) var days_per_season: int = 28
 
 var day: int = 1
@@ -21,13 +23,33 @@ var seasons: Array[String] = [
 	"Vinter"
 ]
 
+const TEST_TIME_INTERVAL := 0.001
+var test_time_enabled := false
 var _timer: float = 0.0
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("toggle_test_time"):
+		get_viewport().set_input_as_handled()
+		set_test_time(not test_time_enabled)
+
+
+func set_test_time(enabled: bool) -> void:
+	if enabled == test_time_enabled:
+		return
+	test_time_enabled = enabled
+	_timer = 0.0
+	test_time_changed.emit(enabled)
+
+
+func get_minute_interval() -> float:
+	return TEST_TIME_INTERVAL if test_time_enabled else maxf(real_seconds_per_game_minute, 0.001)
 
 
 func _process(delta: float) -> void:
 	_timer += delta
 
-	var interval := maxf(real_seconds_per_game_minute, 0.001)
+	var interval := get_minute_interval()
 	while _timer >= interval:
 		_timer -= interval
 		advance_minute()
@@ -44,6 +66,7 @@ func advance_minute() -> void:
 		hour = 0
 		advance_day()
 
+	minute_advanced.emit()
 	time_changed.emit(day, hour, minute)
 
 

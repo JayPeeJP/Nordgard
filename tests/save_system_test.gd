@@ -112,6 +112,7 @@ func run_tests() -> void:
 	Inventory.select_slot(5)
 	# Save while queue_free is still pending: picked-up items and cut trees
 	# must not reappear when reloading.
+	PlayerVitals.restore_state({"health": 82.5, "satiety": 42.0, "body_temperature": 35.25})
 	var expected := SaveManager.capture_state(farm)
 	check(SaveManager.save_game(test_path), "Save to disk")
 	check(FileAccess.file_exists(test_path), "Save file exists")
@@ -121,6 +122,7 @@ func run_tests() -> void:
 	player.global_position = Vector2(500, 500)
 	GameTime.hour = 3
 	Weather.current_weather = "Klart"
+	PlayerVitals.restore_state(PlayerVitals.default_state())
 	Inventory.add_item("hoe", 1)
 	Inventory.select_slot(0)
 	plot.soil_moisture = 100
@@ -139,6 +141,7 @@ func run_tests() -> void:
 	check(player.global_position.is_equal_approx(Vector2(150.5, 100.25)), "Player position restored")
 	check(GameTime.day == 12 and GameTime.total_day == 12 and GameTime.hour == 18 and GameTime.minute == 27, "Calendar and time restored exactly")
 	check(not GameTime.is_processing(), "Previous clock processing state preserved")
+	check(PlayerVitals.health == 82.5 and PlayerVitals.satiety == 42.0 and PlayerVitals.body_temperature == 35.25, "Vitals restored exactly without an extra minute")
 	check(Weather.current_weather == "Regn" and is_equal_approx(Weather.current_temperature, 12.5) and is_equal_approx(Weather.target_temperature, 15.25) and Weather.weather_days_remaining == 3, "Weather period restored exactly")
 	check(Inventory.selected_slot_index == 5 and ToolManager.get_selected_tool() == ToolManager.Tool.NONE, "Selection and tool restored")
 	check(Inventory.slots[1] == null and Inventory.slots[5].item.item_id == "carrot", "Empty slot and occupied slot restored")
@@ -165,6 +168,7 @@ func run_tests() -> void:
 		check(ground_items[0].item_data.item_id == "carrot" and ground_items[0].amount == 17 and ground_items[0].global_position.is_equal_approx(Vector2(290, 220)), "Exact ground item restored")
 	var hud = farm.get_node("UI/ScreenUI/HUD")
 	check(hud.crop_label.text == "Valgt avling: Gulrot" and hud.save_status_label.text == "Spillet er lastet.", "HUD reflects restored state")
+	check(hud.health_bar.value == 82.5 and hud.satiety_bar.value == 42.0, "HUD reflects saved vitals")
 	var restored := SaveManager.capture_state(farm)
 	check(JSON.stringify(expected, "", true) == JSON.stringify(restored, "", true), "Complete saved state round-trips")
 	GameTime.advance_day()
@@ -193,6 +197,33 @@ func run_tests() -> void:
 	DirAccess.remove_absolute(test_path + ".bak")
 	check(not await SaveManager.load_game(test_path), "Corrupt save without backup safely rejected")
 	check(get_tree().current_scene == farm and GameTime.total_day == 13, "Failed load leaves game unchanged")
+	var invalid_vitals := SaveManager.capture_state(farm)
+	invalid_vitals["vitals"]["health"] = 101.0
+	write_json(invalid_vitals)
+	check(not await SaveManager.load_game(test_path), "Out-of-range vitals rejected")
+	check(get_tree().current_scene == farm and PlayerVitals.health == 82.5, "Invalid vitals do not mutate current game")
+
+	# A version 1 save has no survival stats, but retains the actual farm.
+	var legacy := SaveManager.capture_state(farm)
+	legacy["version"] = 1
+	legacy.erase("vitals")
+	write_json(legacy)
+	check(await SaveManager.load_game(test_path), "Previous version 1 save still loads")
+	farm = get_tree().current_scene as Node2D
+	check(PlayerVitals.capture_state() == PlayerVitals.default_state(), "Legacy save starts with full vitals")
+	check(GameTime.total_day == 13 and Inventory.get_amount("carrot") == 18 and farm.get_node("FarmPlot").current_crop != null, "Legacy farm progress preserved")
+	check(SaveManager.save_game(test_path), "Saving legacy game upgrades format")
+	check(SaveManager._read_data(test_path)["version"] == 2 and SaveManager._read_data(test_path)["vitals"] is Dictionary, "Upgraded save contains vitals")
+	check(SaveManager._read_data(test_path + ".bak")["version"] == 1, "Legacy file retained as backup")
+	corrupt = FileAccess.open(test_path, FileAccess.WRITE)
+	corrupt.store_string("{invalid")
+	corrupt.close()
+	PlayerVitals.restore_state({"health": 50.0, "satiety": 20.0, "body_temperature": 34.0})
+	check(await SaveManager.load_game(test_path), "Legacy backup can still be recovered")
+	farm = get_tree().current_scene as Node2D
+	check(PlayerVitals.capture_state() == PlayerVitals.default_state() and GameTime.total_day == 13, "Legacy backup restores default vitals and calendar")
+	DirAccess.remove_absolute(test_path + ".bak")
+
 	var invalid := SaveManager.capture_state(farm)
 	invalid["inventory"]["slots"][0] = {"item_id": "invalid_item", "amount": 1}
 	write_json(invalid)
@@ -215,6 +246,7 @@ func restart_write(farm: Node2D) -> void:
 		check(false, "Restart writer requires an empty, isolated user-data directory")
 		finish()
 		return
+	PlayerVitals.restore_state({"health": 70.0, "satiety": 30.0, "body_temperature": 36.0})
 	farm.get_node("Player").global_position = Vector2(211, 134)
 	GameTime.day = 15
 	GameTime.total_day = 15
@@ -249,6 +281,7 @@ func restart_read() -> void:
 	check(farm.get_node("Player").global_position.is_equal_approx(Vector2(211, 134)), "F9 restores player in a fresh process")
 	check(GameTime.total_day == 15 and GameTime.hour == 13, "Calendar persists across process restart")
 	check(Weather.current_weather == "Regn", "Weather persists across process restart")
+	check(PlayerVitals.health == 70.0 and PlayerVitals.satiety == 30.0 and PlayerVitals.body_temperature == 36.0, "Vitals persist across process restart")
 	check(Inventory.get_amount("carrot") == 14 and Inventory.selected_slot_index == 5, "Inventory persists across process restart")
 	check(plot.current_crop != null and plot.current_crop.harvest_item_id == "carrot", "Crop persists across process restart")
 	finish()
