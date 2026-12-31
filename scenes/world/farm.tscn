@@ -9,6 +9,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/world/farm_house.tscn" id="8_house"]
 
+[ext_resource type="PackedScene" path="res://scenes/objects/woodlot.tscn" id="9_woodlot"]
+
 [node name="Farm" type="Node2D" unique_id=2005990462]
 metadata/_edit_vertical_guides_ = [576.0]
 
@@ -84,3 +86,6 @@ position = Vector2(550, 233)
 
 [node name="House" parent="." instance=ExtResource("8_house")]
 position = Vector2(795, 340)
+
+[node name="Woodlot" parent="." instance=ExtResource("9_woodlot")]
+position = Vector2(315, 413)

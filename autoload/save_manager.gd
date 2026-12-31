@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 10
+const SAVE_VERSION := 11
+const DEATH_SAVE_VERSION := 10
 const REST_SAVE_VERSION := 9
 const LEGACY_ZERO_HEALTH_RECOVERY := 25.0
 const PRESERVATION_SAVE_VERSION := 8
@@ -183,6 +184,7 @@ func start_new_game() -> bool:
 		if child is FarmPlot:
 			child.last_weather_day = GameTime.total_day
 	Weather.reset_to_start()
+	farm.get_node("Woodlot").restore_state({})
 	Inventory.reset_to_start()
 	FoodStorage.restore_state({})
 	FoodPreservation.restore_state({})
@@ -270,6 +272,7 @@ func capture_state(farm: Node) -> Dictionary:
 		"house": HouseClimate.capture_state(),
 		"plots": plots,
 		"trees": trees,
+		"woodlot": farm.get_node("Woodlot").capture_state(),
 		"world_items": items
 	}
 
@@ -283,7 +286,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -384,7 +387,7 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			return false
 		if not _number(vitals.get("body_temperature"), PlayerVitals.MIN_BODY_TEMPERATURE, PlayerVitals.MAX_BODY_TEMPERATURE):
 			return false
-		if data["version"] >= SAVE_VERSION and float(vitals["health"]) <= 0.0:
+		if data["version"] >= DEATH_SAVE_VERSION and float(vitals["health"]) <= 0.0:
 			return false
 	if data["version"] >= HOUSE_SAVE_VERSION:
 		if not data.get("house") is Dictionary:
@@ -422,6 +425,13 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 	var total := int(time["total_day"])
 	if total != (int(time["year"]) - 1) * year_length + int(time["day"]):
 		return false
+
+	if data["version"] >= SAVE_VERSION:
+		var woodlot = data.get("woodlot")
+		if not woodlot is Dictionary or not _integer(woodlot.get("day"), 0, total) or not _integer(woodlot.get("collected"), 0, Woodlot.DAILY_LIMIT):
+			return false
+		if int(woodlot["day"]) not in [0, total] or (int(woodlot["day"]) == 0) != (int(woodlot["collected"]) == 0):
+			return false
 
 	var weather: Dictionary = data["weather"]
 	if not weather.get("type") in WEATHER_TYPES or not _number(weather.get("temperature"), -100, 100) or not _number(weather.get("target_temperature"), -100, 100) or not _integer(weather.get("days_remaining"), 0, 365):
@@ -581,6 +591,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 			child.queue_free()
 		elif child is FarmPlot:
 			_restore_plot(child, data["plots"][String(child.name)])
+	farm.get_node("Woodlot").restore_state(data["woodlot"] if data["version"] >= SAVE_VERSION else {})
 	var world_item_scene := load(WORLD_ITEM_PATH) as PackedScene
 	for item in data["world_items"]:
 		var world_item := world_item_scene.instantiate() as WorldItem
@@ -595,7 +606,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 		vitals = data["vitals"].duplicate()
 		# Earlier versions allowed playing at zero health. Give those saves
 		# a one-time chance to recover while preserving the rest of the farm.
-		if data["version"] < SAVE_VERSION and float(vitals["health"]) <= 0.0:
+		if data["version"] < DEATH_SAVE_VERSION and float(vitals["health"]) <= 0.0:
 			vitals["health"] = LEGACY_ZERO_HEALTH_RECOVERY
 	PlayerVitals.restore_state(vitals)
 	PlayerRest.restore_state(data["rest"] if data["version"] >= REST_SAVE_VERSION else PlayerRest.default_state())
