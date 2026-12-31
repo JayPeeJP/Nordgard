@@ -18,6 +18,9 @@ func _physics_process(_delta: float) -> void:
 
 	velocity = direction * speed * PlayerRest.get_speed_multiplier()
 	move_and_slide()
+	var world := get_parent() as FarmWorld
+	if world != null:
+		world.constrain_player()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -42,8 +45,11 @@ func interact() -> void:
 	var target_distance := INF
 	var blocked_distance := INF
 
+	var world := get_parent() as FarmWorld
 	for body in interaction_area.get_overlapping_bodies():
 		if body == self or body.is_queued_for_deletion():
+			continue
+		if world != null and not world.is_in_active_map(body.global_position):
 			continue
 		if (body is FoodStorageStation or body is PreservationStation or body is BedStation) and not body.can_use():
 			continue

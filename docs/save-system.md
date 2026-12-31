@@ -1,4 +1,4 @@
-# Save system (version 11)
+# Save system (version 12)
 
 ## Playing
 
@@ -34,20 +34,30 @@ save files unchanged until the player explicitly saves again.
 
 ## Scope and compatibility
 
+Version 12 stores the active location ID ("farm" or "village") and the
+player's position in that map's local coordinates. Both maps belong to
+one persistent farm-world scene; the same farm and survival state is saved
+from either location. A village save cannot claim farmhouse shelter or
+an active bed session. Unknown location IDs and out-of-bounds current
+positions are rejected before changing scenes. Versions 1–11 start on
+the farm at their original saved position; older saves outside the newly
+bounded map return to the original safe farm spawn. The prior quota
+and all existing progress are retained.
+
 Version 11 adds the woodland daily gathering quota. Versions 1–10 load with
 a new, unused woodland access point; no existing trees, items or wood are
 restored or granted. The quota records the current total day and collected
 wood (0–8), or zero day/zero collected for an unused or expired quota. Invalid
 quota data is rejected before replacing the farm. The next day replenishes
 the allowance; the limit is four during storms and snowstorms.
-Versions 10–11 require living player health (> 0). Death is a session state,
+Versions 10–12 require living player health (> 0). Death is a session state,
 not a saved game. Versions 2–9 with zero health (allowed before death was
 implemented) load with 25 health and all other progress preserved; the next
 successful F5 upgrades the file and enforces the new rule.
 Version 9 stores energy and sleep/rest sessions. Version 8 stores the drying
 rack. Version 7 stores freshness and the food
 cellar. Version 6 introduced bounded stove heating, repeat tilling and paid
-house maintenance. Versions 1–10 still load.
+house maintenance. Versions 1–11 still load.
 Version 1 initializes health and satiety at 100% and body temperature at
 37.0 °C; version 2 preserves all existing vitals. Both start with an unheated
 house at the saved outdoor temperature and the player outside. If an old
@@ -60,7 +70,7 @@ and indoor/outdoor position. Versions 1–4 introduce the default house
 condition (75%) and insulation (60%); version 5 preserves existing quality.
 For older saves, normalize unrealistic previous stove overheating once: the
 restored indoor temperature is at most the greater of 30 °C and the saved
-outdoor temperature. Versions 6–11 keep legitimate high ambient temperatures.
+outdoor temperature. Versions 6–12 keep legitimate high ambient temperatures.
 Repaired/upgrade quality and spent wood are already stored in the house and
 inventory dictionaries; the open maintenance menu is not persistent.
 Versions 1–6 had no shelf-life history: existing food starts fresh and the
@@ -69,7 +79,7 @@ Version 7 preserves existing food freshness and cellar contents exactly, with
 the new drying rack empty. The drying menu is not persistent.
 Versions 1–8 start with 100 energy and no active rest session. All older
 fields are retained according to their original supported version.
-F5 upgrades the save to version 11 and keeps the previous valid file as a
+F5 upgrades the save to version 12 and keeps the previous valid file as a
 backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
 requires a save migration, or a new save. As the world expands, add persistent
@@ -97,6 +107,7 @@ godot --headless --path . res://tests/food_preservation_test.tscn
 godot --headless --path . res://tests/player_rest_test.tscn
 godot --headless --path . res://tests/survival_failure_test.tscn
 godot --headless --path . res://tests/woodlot_test.tscn
+godot --headless --path . res://tests/village_travel_test.tscn
 godot --headless --path . res://tests/first_winter_test.tscn -- --seed=2026
 ```
 
@@ -136,7 +147,7 @@ The stove continues burning as game time advances, whether inside or outside;
 there is no real-world offline consumption while the game is closed.
 
 House condition and insulation are finite numbers within 0–100. Versions
-5–11 require both values. Heat transfer and the HUD multiplier are derived from
+5–12 require both values. Heat transfer and the HUD multiplier are derived from
 these saved values and current weather; no extra derived state is stored.
 Wear occurs only while the game clock advances, not on weather refresh, save
 load, or while the game is closed.
@@ -148,7 +159,7 @@ distinguish freshly prepared plots from previously harvested plots.
 
 ## Food freshness
 
-Versions 7–11 require a `food_batches` array for each nonempty hotbar slot,
+Versions 7–12 require a `food_batches` array for each nonempty hotbar slot,
 stored food and world drop. Non-perishable items use an empty array;
 perishable items store positive quantities and remaining integer freshness
 units per lot. Their quantities must sum exactly to the parent amount.
@@ -163,7 +174,7 @@ the previous version in the regular backup when upgrading.
 
 ## Drying rack
 
-Versions 8–11 require a `food_preservation` dictionary containing
+Versions 8–12 require a `food_preservation` dictionary containing
 `contents` (null or a valid food slot of 1–10 units) and `heated_minutes`
 (0–120). Empty rack requires zero progress; raw food requires less than
 120 heated minutes and a supported raw ingredient; ready output requires
@@ -176,7 +187,7 @@ finished food as well.
 
 ## Sleep, rest and energy
 
-Versions 9–11 require a `rest` dictionary: finite energy (0–100), mode
+Versions 9–12 require a `rest` dictionary: finite energy (0–100), mode
 (0 awake, 1 resting, 2 sleeping), total and remaining session minutes.
 An awake player has both minute fields zero. A rest session is 60 minutes;
 a sleep session is up to 720 minutes. Both require positive remaining time,
@@ -197,3 +208,21 @@ The shovel changes the existing soil moisture field; no new crop or soil
 fields are needed. Drainage preserves crop health/stress history and the
 weather-day marker. Winter countdown and food/fuel estimates are derived
 from the saved calendar, inventory, cellar and stove, not separately saved.
+
+## Village and travel
+
+Press E at the sign south of the farm plots to enter the village. Press E
+at the sign near the village's western entrance to return. The same farm,
+avatar, inventory, HUD, weather, time and survival model remain alive in
+one world scene. Travel changes map and camera only, without an extra
+simulated travel-time charge. The farm continues receiving minute and
+day events while the player is away. Saving from the village stores the
+same farm state plus the village location and local coordinates; F9 returns
+to the saved map. Death and new-farm recovery work from either location.
+
+Actual keyboard save/load and route tests (Linux isolated data directory):
+```sh
+test_data=$(mktemp -d)
+XDG_DATA_HOME="$test_data" NORDGARD_VILLAGE_TEST_ISOLATED=1 godot --headless --path . res://tests/village_travel_test.tscn
+rm -rf "$test_data"
+```

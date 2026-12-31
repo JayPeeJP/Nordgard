@@ -74,7 +74,7 @@ func run_tests() -> void:
 	check("Sanket 2" in woodlot.status.text and "3,7" in hud.wood_reserve_label.text, "Feedback and reserve HUD refreshed")
 	check(SaveManager.save_game(test_path), "Save partly used daily quota")
 	var snapshot := SaveManager.capture_state(farm)
-	check(snapshot["version"] == 11 and snapshot["woodlot"] == {"day": 1, "collected": 2}, "Quota included in v11")
+	check(snapshot["version"] == 12 and snapshot["woodlot"] == {"day": 1, "collected": 2}, "Quota included in v12")
 	for _i in range(5):
 		woodlot.interact()
 	check(woodlot.get_remaining() == 0 and Inventory.get_amount("wood") == initial_wood + 8, "Daily cap cannot be bypassed by repeated interaction")

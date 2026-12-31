@@ -1,0 +1,90 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/village_building.gd" id="1"]
+
+[sub_resource type="RectangleShape2D" id="BuildingShape"]
+size = Vector2(156, 122)
+
+[node name="VillageBuilding" type="StaticBody2D"]
+script = ExtResource("1")
+z_index = 0
+
+[node name="Shadow" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-85, -54, 81, -54, 92, 65, -73, 69)
+color = Color(0.10, 0.12, 0.07, 0.4)
+
+[node name="Wall" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-78, -59, 78, -59, 78, 61, -78, 61)
+color = Color(0.40, 0.25, 0.16, 1)
+
+[node name="Plank1" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-76, 30, 76, 30, 76, 33, -76, 33)
+color = Color(0.25, 0.16, 0.10, 1)
+
+[node name="Plank2" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-76, 46, 76, 46, 76, 49, -76, 49)
+color = Color(0.25, 0.16, 0.10, 1)
+
+[node name="RoofOutline" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-88, -23, -88, -59, -66, -83, 66, -83, 88, -59, 88, 24, -88, 24)
+color = Color(0.13, 0.15, 0.12, 1)
+
+[node name="Roof" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-83, -56, -63, -78, 63, -78, 83, -56, 83, 19, -83, 19)
+color = Color(0.28, 0.36, 0.25, 1)
+
+[node name="RoofLight" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-83, -56, -63, -78, 0, -78, 0, 19, -83, 19)
+color = Color(0.35, 0.45, 0.31, 1)
+
+[node name="RoofRidge" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-3, -78, 3, -78, 3, 19, -3, 19)
+color = Color(0.16, 0.21, 0.16, 1)
+
+[node name="Chimney" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(42, -74, 56, -74, 56, -44, 42, -44)
+color = Color(0.37, 0.34, 0.29, 1)
+
+[node name="ChimneyCap" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(39, -76, 59, -76, 59, -69, 39, -69)
+color = Color(0.24, 0.23, 0.19, 1)
+
+[node name="Door" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-15, 26, 15, 26, 15, 61, -15, 61)
+color = Color(0.22, 0.14, 0.09, 1)
+
+[node name="DoorInset" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-10, 30, 10, 30, 10, 60, -10, 60)
+color = Color(0.47, 0.29, 0.16, 1)
+
+[node name="WindowLeft" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-60, 31, -33, 31, -33, 50, -60, 50)
+color = Color(0.91, 0.71, 0.40, 1)
+
+[node name="WindowRight" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(33, 31, 60, 31, 60, 50, 33, 50)
+color = Color(0.91, 0.71, 0.40, 1)
+
+[node name="WindowLeftBar" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(-48, 31, -45, 31, -45, 50, -48, 50)
+color = Color(0.31, 0.21, 0.13, 1)
+
+[node name="WindowRightBar" type="Polygon2D" parent="."]
+polygon = PackedVector2Array(45, 31, 48, 31, 48, 50, 45, 50)
+color = Color(0.31, 0.21, 0.13, 1)
+
+[node name="Sign" type="Label" parent="."]
+offset_left = -87.0
+offset_top = 68.0
+offset_right = 87.0
+offset_bottom = 93.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.90, 0.73, 1)
+theme_override_colors/font_outline_color = Color(0.12, 0.10, 0.07, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+text = "Hus"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="."]
+shape = SubResource("BuildingShape")
