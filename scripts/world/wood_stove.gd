@@ -27,4 +27,8 @@ func interact() -> void:
 		return
 	if player.global_position.distance_to(global_position) > REACH:
 		return
-	HouseClimate.add_selected_wood()
+	var selected := Inventory.get_selected_item()
+	if selected != null and HouseClimate.COOKING_RECIPES.has(selected.item_id):
+		HouseClimate.cook_selected_food()
+	else:
+		HouseClimate.add_selected_wood()

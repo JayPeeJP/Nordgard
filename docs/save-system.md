@@ -1,4 +1,4 @@
-# Save system (version 16)
+# Save system (version 17)
 
 ## Playing
 
@@ -33,6 +33,17 @@ a new farm from the death menu requires confirmation and leaves both existing
 save files unchanged until the player explicitly saves again.
 
 ## Scope and compatibility
+
+Version 17 adds the wilderness map ID and a `wilderness` object keyed
+by `berries`, `fish` and `hunt`. Each record stores the current total
+day and attempts used (or zero for an unused/expired quota). Loading
+cannot reset the current day's work or revive another day's quota.
+Versions 1–16 load with fresh wilderness quotas and all previous
+structures and installations intact. The farm entrance occupies part of
+the pre-existing woodlot reservation, so migration does not invalidate
+previously placed structures. The new catches, tools and prepared food
+use the same inventory, food lot, cellar and drying-rack schemas.
+See [wilderness.md](wilderness.md).
 
 Version 16 persists construction in a `construction` array. Every entry
 has a unique 48-pixel grid coordinate, registered kind, orientation and gate
@@ -120,7 +131,7 @@ Version 7 preserves existing food freshness and cellar contents exactly, with
 the drying rack not yet installed. The drying menu is not persistent.
 Versions 1–8 start with 100 energy and no active rest session. All older
 fields are retained according to their original supported version.
-F5 upgrades the save to version 16 and keeps the previous valid file as a
+F5 upgrades the save to version 17 and keeps the previous valid file as a
 backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
 requires a save migration, or a new save. Player-built objects instead have their own stable grid identity and registry. Future survival

@@ -9,6 +9,8 @@ const REQUIRED_HEAT_MINUTES := 120
 const RECIPES := {
 	"potato": "dried_potato",
 	"carrot": "dried_carrot",
+	"raw_fish": "dried_fish",
+	"raw_game": "dried_game",
 }
 
 # Only one type of food on the rack at a time. Raw lots age normally while

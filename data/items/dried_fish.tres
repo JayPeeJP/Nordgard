@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/items/icons/dried_fish.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+item_id = "dried_fish"
+display_name = "Tørket fisk"
+max_stack = 10
+icon = ExtResource("2")
+item_type = 3
+satiety_restore = 20.0
+shelf_life_days = 35
+preserved = true

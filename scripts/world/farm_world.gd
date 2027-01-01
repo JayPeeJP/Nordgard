@@ -1,10 +1,12 @@
 class_name FarmWorld
 extends Node2D
 
-# The farm and village live in one persistent scene tree. Local map
+# The farm, village and wilderness live in one persistent scene tree. Local map
 # coordinates are independent of their rendering offsets.
 const FARM := "farm"
 const VILLAGE := "village"
+const WILDERNESS := "wilderness"
+const WILDERNESS_ORIGIN := Vector2(8192, 0)
 const VILLAGE_ORIGIN := Vector2(4096, 0)
 const MAP_BOUNDS := Rect2(18, 18, 1116, 574)
 const GATE_REACH := 62.0
@@ -37,11 +39,14 @@ func _on_resident_interaction(_profile: ResidentProfile, _activity: String, resi
 
 
 static func valid_location(value: Variant) -> bool:
-	return value is String and value in [FARM, VILLAGE]
+	return value is String and value in [FARM, VILLAGE, WILDERNESS]
 
 
 static func map_origin(map_id: String) -> Vector2:
-	return VILLAGE_ORIGIN if map_id == VILLAGE else Vector2.ZERO
+	match map_id:
+		VILLAGE: return VILLAGE_ORIGIN
+		WILDERNESS: return WILDERNESS_ORIGIN
+	return Vector2.ZERO
 
 
 static func valid_local_position(pos: Vector2) -> bool:
@@ -71,18 +76,23 @@ func constrain_player() -> void:
 func try_travel(gate: Node2D) -> bool:
 	if SurvivalFailure.dead or PlayerRest.is_resting() or HouseClimate.player_inside:
 		return false
-	var source: Node2D = $VillageGate if location == FARM else $Village/FarmGate
-	if gate != source or player.global_position.distance_to(source.global_position) > GATE_REACH:
+	if gate == null or player.global_position.distance_to(gate.global_position) > GATE_REACH:
 		return false
-	if location == FARM:
+	if location == FARM and gate == $VillageGate:
 		restore_location(VILLAGE, $Village/Arrival.position)
-	else:
+	elif location == FARM and gate == $WildernessGate:
+		restore_location(WILDERNESS, $Wilderness/Arrival.position)
+	elif location == VILLAGE and gate == $Village/FarmGate:
 		restore_location(FARM, $FarmArrival.position)
+	elif location == WILDERNESS and gate == $Wilderness/FarmGate:
+		restore_location(FARM, $WildernessReturn.position)
+	else:
+		return false
 	return true
 
 
 # Only travel and the validated save loader move the player between maps.
-# Position is map-local, so saves never depend on the village's world offset.
+# Position is map-local, so saves never depend on a map's world offset.
 func restore_location(map_id: String, local_position: Vector2) -> void:
 	if not valid_location(map_id):
 		return

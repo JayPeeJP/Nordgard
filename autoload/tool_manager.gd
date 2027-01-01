@@ -7,7 +7,9 @@ enum Tool {
 	AXE,
 	HOE,
 	WATERING_CAN,
-	SHOVEL
+	SHOVEL,
+	FISHING_ROD,
+	HUNTING_GEAR
 }
 
 var selected_tool: Tool = Tool.NONE

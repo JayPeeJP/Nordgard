@@ -168,6 +168,10 @@ func update_selected_item() -> void:
 				tool = ToolManager.Tool.WATERING_CAN
 			ItemData.ToolType.SHOVEL:
 				tool = ToolManager.Tool.SHOVEL
+			ItemData.ToolType.FISHING_ROD:
+				tool = ToolManager.Tool.FISHING_ROD
+			ItemData.ToolType.HUNTING_GEAR:
+				tool = ToolManager.Tool.HUNTING_GEAR
 
 	if ToolManager.get_selected_tool() != tool:
 		ToolManager.select_tool(tool)

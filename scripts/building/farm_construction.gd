@@ -251,28 +251,36 @@ func toggle_gate(cell: Vector2i) -> Dictionary:
 	return _result(true, "Grind åpnet." if piece.opened else "Grind lukket.")
 
 
-func craft_status() -> Dictionary:
+func craft_status(item_id: String = "plank") -> Dictionary:
+	if not BuildCatalog.CRAFT_RECIPES.has(item_id):
+		return _result(false, "Ukjent oppskrift.")
 	if not has_workbench_near():
 		return _result(false, "Gå til en arbeidsbenk først.")
 	if PlayerRest.energy < BuildCatalog.CRAFT_ENERGY:
-		return _result(false, "Du er for sliten til å lage planker.")
-	if not Inventory.has_item("wood", BuildCatalog.PLANK_WOOD_COST):
-		return _result(false, "Du mangler ved.")
-	if Inventory.plan_exchange("wood", BuildCatalog.PLANK_WOOD_COST, "plank", BuildCatalog.PLANK_OUTPUT).is_empty():
+		return _result(false, "Du er for sliten til å lage noe.")
+	var recipe: Dictionary = BuildCatalog.CRAFT_RECIPES[item_id]
+	if not Inventory.has_item(recipe["material"], recipe["cost"]):
+		return _result(false, "Du mangler materialer.")
+	if Inventory.plan_exchange(recipe["material"], recipe["cost"], item_id, recipe["amount"]).is_empty():
 		return _result(false, "Ikke nok plass i hurtiglinjen.")
-	return _result(true, "Klar til å lage planker.")
+	return _result(true, "Klar til å lage.")
 
 
-func craft_planks() -> Dictionary:
-	var status := craft_status()
+func craft_item(item_id: String) -> Dictionary:
+	var status := craft_status(item_id)
 	if not status["ok"]:
 		return status
-	var plan := Inventory.plan_exchange("wood", BuildCatalog.PLANK_WOOD_COST, "plank", BuildCatalog.PLANK_OUTPUT)
+	var recipe: Dictionary = BuildCatalog.CRAFT_RECIPES[item_id]
+	var plan := Inventory.plan_exchange(recipe["material"], recipe["cost"], item_id, recipe["amount"])
 	if plan.is_empty():
 		return _result(false, "Ikke nok plass i hurtiglinjen.")
 	Inventory.apply_exchange(plan)
 	PlayerRest.spend_energy(BuildCatalog.CRAFT_ENERGY)
-	return _result(true, "Laget %d planker." % BuildCatalog.PLANK_OUTPUT)
+	return _result(true, "Laget %d %s." % [recipe["amount"], "planker" if item_id == "plank" else ItemDatabase.get_item(item_id).display_name.to_lower()])
+
+
+func craft_planks() -> Dictionary:
+	return craft_item("plank")
 
 
 func report(message: String, success: bool) -> void:

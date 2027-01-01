@@ -99,6 +99,8 @@ func update_shelter(inside: bool) -> void:
 	build_button.visible = map_location == FarmWorld.FARM and not inside
 	if map_location == FarmWorld.VILLAGE:
 		location_label.text = "Sted: Bygda"
+	elif map_location == FarmWorld.WILDERNESS:
+		location_label.text = "Sted: Utmarka"
 	else:
 		location_label.text = "Sted: Inne" if inside else "Sted: Ute"
 
@@ -218,10 +220,18 @@ func update_tool(tool: ToolManager.Tool) -> void:
 		ToolManager.Tool.SHOVEL:
 			tool_label.text = "Spade: Drener jord"
 
+		ToolManager.Tool.FISHING_ROD:
+			tool_label.text = "Verktøy: Fiskestang"
+
+		ToolManager.Tool.HUNTING_GEAR:
+			tool_label.text = "Verktøy: Jaktutstyr"
+
 
 func update_selected_slot(_index: int) -> void:
 	var item: ItemData = Inventory.get_selected_item()
 	food_hint_label.text = "F: Spis valgt mat"
+	if item != null and HouseClimate.COOKING_RECIPES.has(item.item_id):
+		food_hint_label.text = "E ved tent ovn: Tilbered"
 	if item != null and item.is_edible():
 		food_hint_label.text = "F: Spis " + item.display_name.to_lower() + " (+" + str(item.satiety_restore) + ")"
 	if item == null:

@@ -58,3 +58,10 @@ B/E/R/Esc input and pointer clicks, crafting, costs, collisions, planting,
 growth, save/load, malformed construction rejection, overflow refunds,
 outdoor restrictions, migration, and a fresh restart. Use a separate local
 save in manual gameplay.
+
+## Additional recipes (v17)
+
+The workbench recipe selector also supports a fishing rod (3 wood)
+and hunting gear (3 planks). These are durable hotbar tools and are
+not granted at the beginning. All crafting still costs one energy and
+requires room for the complete output. See [wilderness.md](wilderness.md).

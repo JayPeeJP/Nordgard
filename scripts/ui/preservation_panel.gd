@@ -71,7 +71,7 @@ func _refresh() -> void:
 	heat_label.text = "Vedovn: Brenner" if HouseClimate.is_burning() else "Vedovn: Slukket – tenn den for å tørke"
 	var selected := Inventory.get_selected_slot()
 	var valid := selected != null and FoodPreservation.RECIPES.has(selected.item.item_id)
-	selection_label.text = "Velg potet eller gulrot (1–0)"
+	selection_label.text = "Velg potet, gulrot, rå fisk eller rått viltkjøtt"
 	if valid:
 		var output := ItemDatabase.get_item(FoodPreservation.RECIPES[selected.item.item_id])
 		selection_label.text = "%s × %d → %s" % [selected.item.display_name, selected.amount, output.display_name]
