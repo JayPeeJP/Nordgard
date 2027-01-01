@@ -8,6 +8,8 @@
 [ext_resource type="Texture2D" path="res://assets/items/icons/raw_fish.png" id="6"]
 [ext_resource type="Texture2D" path="res://assets/items/icons/raw_game.png" id="7"]
 
+[ext_resource type="Texture2D" path="res://assets/items/icons/hay.png" id="8"]
+
 [sub_resource type="RectangleShape2D" id="SiteShape"]
 size = Vector2(44, 24)
 
@@ -131,3 +133,32 @@ collision_mask = 0
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Lake"]
 polygon = PackedVector2Array(655, 145, 885, 117, 1034, 215, 1000, 365, 870, 396, 735, 340, 660, 245)
+
+[node name="Hay" type="StaticBody2D" parent="."]
+position = Vector2(705, 480)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("3")
+site_id = "hay"
+
+[node name="Icon" type="Sprite2D" parent="Hay"]
+position = Vector2(0, -12)
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("8")
+texture_filter = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hay"]
+shape = SubResource("SiteShape")
+
+[node name="Status" type="Label" parent="Hay"]
+offset_left = -127.0
+offset_right = 127.0
+offset_top = 24.0
+offset_bottom = 75.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.9, 0.77, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.04, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+autowrap_mode = 2

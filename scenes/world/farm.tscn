@@ -19,6 +19,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/world/wilderness.tscn" id="14_wild"]
 
+[ext_resource type="Script" path="res://scripts/livestock/livestock_market.gd" id="15_livestock"]
+
 [node name="Farm" type="Node2D" unique_id=2005990462]
 script = ExtResource("10_world")
 metadata/_edit_vertical_guides_ = [576.0]
@@ -148,3 +150,6 @@ position = Vector2(252, 343)
 
 [node name="Wilderness" parent="." instance=ExtResource("14_wild")]
 position = Vector2(8192, 0)
+
+[node name="LivestockMarket" type="Node" parent="."]
+script = ExtResource("15_livestock")

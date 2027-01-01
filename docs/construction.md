@@ -65,3 +65,12 @@ The workbench recipe selector also supports a fishing rod (3 wood)
 and hunting gear (3 planks). These are durable hotbar tools and are
 not granted at the beginning. All crafting still costs one energy and
 requires room for the complete output. See [wilderness.md](wilderness.md).
+
+## Animal housing (v18)
+
+A coop costs 6 planks and holds 3 hens. A barn costs 12 planks, takes four
+grid tiles, and holds 2 sheep. The full footprint is reserved; buildings
+cannot overlap it. Click any occupied tile when demolishing a barn.
+Buildings with live animals, stored feed or uncollected products cannot
+be demolished. Empty housing does not grant animals; orders are made
+in the village. See [livestock.md](livestock.md).

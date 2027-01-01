@@ -1,4 +1,4 @@
-# Save system (version 17)
+# Save system (version 18)
 
 ## Playing
 
@@ -33,6 +33,20 @@ a new farm from the death menu requires confirmation and leaves both existing
 save files unchanged until the player explicitly saves again.
 
 ## Scope and compatibility
+
+Version 18 adds livestock state to each coop and barn entry in
+`construction`. Each animal has a unique building-local ID, health,
+satiety, hydration and production progress. The entry persists feed and
+water reserves, insulation, total losses, the last simulated day and
+uncollected products with exact freshness lots. The barn's 2 × 2 footprint
+is validated for overlap across all four tiles. The `livestock_market`
+object stores daily order usage; the wilderness state now includes
+`hay` in addition to the three original sites. Village wool stock uses the
+existing stock schema. Version 17 and earlier initialize the new
+market/hay quotas without granting animals or new structures. Existing
+equipment ownership, construction, crops and previous supplies are kept.
+See [livestock.md](livestock.md).
+
 
 Version 17 adds the wilderness map ID and a `wilderness` object keyed
 by `berries`, `fish` and `hunt`. Each record stores the current total
@@ -131,7 +145,7 @@ Version 7 preserves existing food freshness and cellar contents exactly, with
 the drying rack not yet installed. The drying menu is not persistent.
 Versions 1–8 start with 100 energy and no active rest session. All older
 fields are retained according to their original supported version.
-F5 upgrades the save to version 17 and keeps the previous valid file as a
+F5 upgrades the save to version 18 and keeps the previous valid file as a
 backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
 requires a save migration, or a new save. Player-built objects instead have their own stable grid identity and registry. Future survival

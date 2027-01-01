@@ -5,7 +5,8 @@ extends StaticBody2D
 const SITES := {
 	"berries": {"name": "Bærlyng", "item": "wild_berries", "tool": "", "max_attempts": 2, "energy": 2.0, "minutes": 20},
 	"fish": {"name": "Fiskeplassen", "item": "raw_fish", "tool": "fishing_rod", "max_attempts": 3, "energy": 3.0, "minutes": 35},
-	"hunt": {"name": "Jaktområdet", "item": "raw_game", "tool": "hunting_gear", "max_attempts": 2, "energy": 6.0, "minutes": 60}
+	"hunt": {"name": "Jaktområdet", "item": "raw_game", "tool": "hunting_gear", "max_attempts": 2, "energy": 6.0, "minutes": 60},
+	"hay": {"name": "Slåttemarka", "item": "hay", "tool": "", "max_attempts": 2, "energy": 3.0, "minutes": 30}
 }
 const REACH := 62.0
 @export var site_id := "berries"
@@ -31,6 +32,8 @@ func daily_limit() -> int:
 			return 0 if season == "Vinter" or Weather.current_temperature <= 0.0 else (2 if Weather.current_weather == "Regn" else 3)
 		"hunt":
 			return 1 if season == "Vinter" or Weather.current_weather == "Snø" else 2
+		"hay":
+			return 2 if season in ["Sommer", "Høst"] and Weather.current_temperature >= 5.0 and Weather.current_weather in ["Klart", "Overskyet"] else 0
 	return 0
 
 
@@ -43,6 +46,7 @@ func amount_per_attempt() -> int:
 		"berries": return 3 if GameTime.get_season() == "Sommer" else 2
 		"fish": return 1 if Weather.current_weather == "Regn" else 2
 		"hunt": return 2 if GameTime.get_season() == "Høst" else 1
+		"hay": return 8 if GameTime.get_season() == "Sommer" else 6
 	return 0
 
 
@@ -53,6 +57,8 @@ func unavailable_reason() -> String:
 		return "Ingen modne bær nå."
 	if site_id == "fish":
 		return "For kaldt til å fiske fra land."
+	if site_id == "hay":
+		return "Høy krever tørt vær om sommeren eller høsten."
 	return "Ingen fangstmulighet nå."
 
 

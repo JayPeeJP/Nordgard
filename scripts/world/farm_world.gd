@@ -24,6 +24,8 @@ func _ready() -> void:
 			resident.interaction_requested.connect(_on_resident_interaction.bind(resident))
 			resident.set_alive(VillageLife.is_alive(resident.profile.resident_id))
 	VillageLife.life_changed.connect(_on_life_changed)
+	$Construction.livestock_changed.connect(hud.update_livestock_summary.bind($Construction))
+	hud.update_livestock_summary($Construction)
 	_apply_view()
 
 
@@ -110,4 +112,5 @@ func _apply_view() -> void:
 	hud.call("update_map", location)
 	hud.call("close_resident_dialogue")
 	hud.village_overview.close_panel()
+	hud.livestock_panel.close_panel()
 	$Construction.cancel()

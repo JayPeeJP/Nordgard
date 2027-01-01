@@ -2,6 +2,8 @@ extends Control
 
 var map_location := FarmWorld.FARM
 
+@onready var livestock_panel: LivestockPanel = $LivestockPanel
+@onready var livestock_summary: Label = $InventoryPanel/MarginContainer/VBoxContainer/LivestockSummary
 @onready var resident_dialogue: ResidentDialogue = $ResidentDialogue
 @onready var village_overview: VillageOverview = $VillageOverview
 @onready var build_button: Button = $InventoryPanel/MarginContainer/VBoxContainer/BuildButton
@@ -297,7 +299,7 @@ func _open_village_overview() -> void:
 	if is_instance_valid(farm) and farm.has_node("Construction"):
 		farm.get_node("Construction").cancel()
 	resident_dialogue.close_panel()
-	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel"]:
+	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "LivestockPanel"]:
 		var other := get_node(panel_name)
 		if other.visible and other.has_method("close_panel"):
 			other.close_panel()
@@ -310,3 +312,17 @@ func _update_village_summary(_id: String = "") -> void:
 		if VillageLife.needs_help(id):
 			needs += 1
 	village_button.text = "Bygda: %d/%d | Hjelp: %d" % [VillageLife.live_count(), VillageSocial.PROFILES.size(), needs]
+
+func update_livestock_summary(manager: FarmConstruction) -> void:
+	var total := 0
+	var needing := 0
+	var lost := 0
+	var buildings := manager.pens()
+	for pen in buildings:
+		total += pen.animals.size()
+		lost += pen.deaths
+		if pen.needs_attention():
+			needing += 1
+	livestock_summary.visible = not buildings.is_empty()
+	livestock_summary.text = "Dyr: %d | Trenger stell: %d%s" % [total, needing, " | Mistet: %d" % lost if lost > 0 else ""]
+	livestock_summary.modulate = Color("#ffc697") if needing > 0 else Color.WHITE

@@ -3,6 +3,11 @@ extends Node
 # Store scene paths rather than preloading scenes in an autoload. Crop
 # scripts depend on other autoloads, so eager scene loading can create cycles.
 var crop_data: Dictionary = {
+	"oats": {
+		"name": "Havre",
+		"item_id": "oats",
+		"scene_path": "res://scenes/objects/oats_crop.tscn"
+	},
 	"potato": {
 		"name": "Potet",
 		"item_id": "potato",
