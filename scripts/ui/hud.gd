@@ -3,6 +3,8 @@ extends Control
 var map_location := FarmWorld.FARM
 
 @onready var resident_dialogue: ResidentDialogue = $ResidentDialogue
+@onready var village_overview: VillageOverview = $VillageOverview
+@onready var village_button: Button = $InventoryPanel/MarginContainer/VBoxContainer/VillageButton
 
 @onready var year_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/YearLabel
 @onready var time_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/TimeLabel
@@ -39,6 +41,10 @@ var map_location := FarmWorld.FARM
 
 
 func _ready() -> void:
+	village_button.pressed.connect(_open_village_overview)
+	VillageLife.life_changed.connect(_update_village_summary)
+	VillageSocial.resident_changed.connect(_update_village_summary)
+	_update_village_summary()
 	SaveManager.status_changed.connect(_on_save_status)
 	PlayerVitals.vitals_changed.connect(update_vitals)
 	PlayerRest.rest_changed.connect(update_energy)
@@ -257,8 +263,28 @@ func update_wood_reserve() -> void:
 
 
 func open_resident_dialogue(resident: Node) -> void:
+	village_overview.close_panel()
 	resident_dialogue.open_for(resident)
 
 
 func close_resident_dialogue() -> void:
 	resident_dialogue.close_panel()
+
+
+func _open_village_overview() -> void:
+	if SurvivalFailure.dead or PlayerRest.is_resting():
+		return
+	resident_dialogue.close_panel()
+	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel"]:
+		var other := get_node(panel_name)
+		if other.visible and other.has_method("close_panel"):
+			other.close_panel()
+	village_overview.open_panel()
+
+
+func _update_village_summary(_id: String = "") -> void:
+	var needs := 0
+	for id in VillageSocial.PROFILES:
+		if VillageLife.needs_help(id):
+			needs += 1
+	village_button.text = "Bygda: %d/%d | Hjelp: %d" % [VillageLife.live_count(), VillageSocial.PROFILES.size(), needs]

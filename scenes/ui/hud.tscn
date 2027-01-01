@@ -13,6 +13,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/ui/resident_dialogue.tscn" id="7_dialogue"]
 
+[ext_resource type="PackedScene" path="res://scenes/ui/village_overview.tscn" id="8_overview"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health"]
 bg_color = Color(0.26, 0.65, 0.35, 1)
 corner_radius_top_left = 3
@@ -93,6 +95,12 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 13
 tooltip_text = "Ved i hotbar og ovnens gjenværende brenntid. Kontinuerlig fyring, uten ved til reparasjoner."
 text = "Fyring: ~0,0 d"
+
+[node name="VillageButton" type="Button" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+tooltip_text = "Åpne bygdeoversikt med behov og oppdrag"
+text = "Bygda: 3/3"
 
 [node name="TitleLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer" unique_id=1300849104]
 layout_mode = 2
@@ -262,6 +270,9 @@ layout_mode = 1
 layout_mode = 1
 
 [node name="ResidentDialogue" parent="." instance=ExtResource("7_dialogue")]
+layout_mode = 1
+
+[node name="VillageOverview" parent="." instance=ExtResource("8_overview")]
 layout_mode = 1
 
 [node name="RestPanel" parent="." instance=ExtResource("5_rest")]

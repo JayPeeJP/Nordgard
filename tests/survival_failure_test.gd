@@ -317,7 +317,7 @@ func run_tests() -> void:
 	var migrated := SaveManager.capture_state(farm)
 	check(PlayerVitals.health == SaveManager.LEGACY_ZERO_HEALTH_RECOVERY and not SurvivalFailure.dead, "Legacy player gets one-time recovery")
 	check(JSON.stringify(migrated["food_storage"], "", true) == JSON.stringify(legacy["food_storage"], "", true) and JSON.stringify(migrated["plots"], "", true) == JSON.stringify(legacy["plots"], "", true), "Legacy recovery preserves farm and food")
-	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == 13 and SaveManager._read_data(test_path + ".bak")["version"] == 9, "Upgrade keeps legacy backup")
+	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == 14 and SaveManager._read_data(test_path + ".bak")["version"] == 9, "Upgrade keeps legacy backup")
 	finish()
 
 

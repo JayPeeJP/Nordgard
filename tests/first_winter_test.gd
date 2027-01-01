@@ -257,6 +257,9 @@ func prepared_year() -> void:
 	check(sleep_count >= 100 and outside_minutes >= 110 * 60, "Regular sleep and real outdoor work time")
 	check(drained_actions > 0 and farm.get_node("UI/ScreenUI/HUD").winter_label.text == "Første vinter overlevd!", "Drainage used and spring milestone shown")
 	check(Inventory.get_amount("potato") + (FoodStorage.stored["potato"].amount if FoodStorage.stored.has("potato") else 0) >= 1, "Seed potato remains for next spring")
+	check(VillageLife.live_count() > 0, "Default weather does not make the village inevitably perish")
+	for id in VillageSocial.PROFILES:
+		print("VILLAGE WINTER RESULT: ", id, " ", VillageLife.status_text(id).replace("\n", " | "))
 	print("WINTER RESULT: year=", GameTime.year, " day=", GameTime.day, " health=", PlayerVitals.health, " min_winter_hp=", minimum_winter_health, " wood collected=", harvested_wood, " wood burned=", burned_wood, " dried=", dried_count, " food=", get_food_points())
 
 

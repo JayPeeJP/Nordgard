@@ -19,3 +19,4 @@ dialogue = {
 }
 starting_stock = {"wood": 30, "dried_carrot": 8}
 trade_offers = Array[Dictionary]([{"give": "potato", "cost": 3, "trusted_cost": 2, "receive": "wood", "amount": 3}, {"give": "wood", "cost": 3, "trusted_cost": 2, "receive": "dried_carrot", "amount": 1}])
+daily_production = {"wood": 6, "potato": 3, "carrot": 1}

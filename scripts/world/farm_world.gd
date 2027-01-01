@@ -20,7 +20,15 @@ func _ready() -> void:
 	for resident in $Village/Residents.get_children():
 		if resident.has_signal("interaction_requested"):
 			resident.interaction_requested.connect(_on_resident_interaction.bind(resident))
+			resident.set_alive(VillageLife.is_alive(resident.profile.resident_id))
+	VillageLife.life_changed.connect(_on_life_changed)
 	_apply_view()
+
+
+func _on_life_changed(id: String) -> void:
+	for resident in $Village/Residents.get_children():
+		if resident.has_method("set_alive") and resident.profile.resident_id == id:
+			resident.set_alive(VillageLife.is_alive(id))
 
 
 func _on_resident_interaction(_profile: ResidentProfile, _activity: String, resident: Node) -> void:
@@ -91,3 +99,4 @@ func _apply_view() -> void:
 	map_camera.force_update_scroll()
 	hud.call("update_map", location)
 	hud.call("close_resident_dialogue")
+	hud.village_overview.close_panel()

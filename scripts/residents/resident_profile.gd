@@ -14,3 +14,6 @@ extends Resource
 @export var dialogue: Dictionary = {}
 @export var starting_stock: Dictionary = {}
 @export var trade_offers: Array[Dictionary] = []
+
+# Abstract daily work yields (actual resources added to the resident's stock).
+@export var daily_production: Dictionary = {}
