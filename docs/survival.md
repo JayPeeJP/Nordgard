@@ -423,3 +423,15 @@ make survival failure consequential.
 2. Conversations, trading and relationships.
 3. Village winter survival, shared supplies and consequences.
 4. Further balance from manual playtesting of the first winter.
+
+
+## Acquiring storage and preservation
+
+A new farmhouse starts with a bed and wood stove, but no cellar or drying
+rack. Gather wood and visit the village landhandler during working hours.
+Choose **Byttehandel** or **Utstyr** and exchange 24 wood for the cellar or 16 wood for the
+drying rack. Installations are automatically installed at their existing
+house locations, do not occupy inventory space, and cannot be purchased
+again. Until installed, the objects are invisible and cannot be interacted
+with or used. Existing saves retain installations from the versions that
+originally introduced them. See [village-social.md](village-social.md).

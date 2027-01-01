@@ -97,6 +97,8 @@ func add_fuel(target: int) -> void:
 
 
 func store_food() -> void:
+	if not HouseEquipment.has_equipment(HouseEquipment.CELLAR):
+		return
 	at_station("Interior/FoodStorage")
 	for i in range(Inventory.slots.size()):
 		var slot := Inventory.slots[i]
@@ -181,6 +183,9 @@ func farm_crops() -> void:
 
 
 func preserve_food() -> void:
+	if not HouseEquipment.has_equipment(HouseEquipment.RACK):
+		store_food()
+		return
 	at_station("Interior/PreservationRack")
 	if FoodPreservation.is_ready():
 		dried_count += FoodPreservation.collect()
@@ -203,6 +208,32 @@ func advance(minutes: int) -> void:
 			minimum_winter_health = minf(minimum_winter_health, PlayerVitals.health)
 
 
+# Visit the actual seller during working hours, paying from harvested wood.
+func buy_installations() -> void:
+	var world := farm as FarmWorld
+	var seller := VillageSocial.equipment_seller()
+	if seller.is_empty():
+		return
+	var resident := world.get_node("Village/Residents").get_node(NodePath(VillageSocial.PROFILES[seller].display_name)) as VillageResident
+	if resident.activity != VillageResident.Activity.WORK:
+		return
+	for id in HouseEquipment.OFFERS:
+		if HouseEquipment.has_equipment(id):
+			continue
+		if Inventory.get_amount("wood") < int(HouseEquipment.OFFERS[id]["cost"]) + 4:
+			break
+		player.global_position = world.get_node("VillageGate").global_position
+		if not world.try_travel(world.get_node("VillageGate")):
+			return
+		player.global_position = resident.global_position + Vector2(0, 28)
+		var result := VillageSocial.buy_equipment(resident, id)
+		player.global_position = world.get_node("Village/FarmGate").global_position
+		world.try_travel(world.get_node("Village/FarmGate"))
+		if not result["ok"]:
+			break
+		print("PURCHASE: ", id, " day=", GameTime.total_day)
+
+
 func prepared_year() -> void:
 	var first_winter_stock := 0.0
 	var first_winter_wood := 0
@@ -220,17 +251,19 @@ func prepared_year() -> void:
 			leave_house()
 			# Weather controls woodlot yield; each interaction costs energy.
 			collect_wood(40)
+			buy_installations()
 			at_station("MaintenanceStation")
-			while HouseClimate.get_insulation_cost() > 0 and Inventory.get_amount("wood") >= HouseClimate.get_insulation_cost() + 8:
+			while HouseEquipment.has_equipment(HouseEquipment.RACK) and HouseEquipment.has_equipment(HouseEquipment.CELLAR) and HouseClimate.get_insulation_cost() > 0 and Inventory.get_amount("wood") >= HouseClimate.get_insulation_cost() + 8:
 				if not house.get_node("MaintenanceStation").upgrade():
 					break
-			while HouseClimate.house_condition < 90.0 and Inventory.get_amount("wood") >= HouseClimate.get_repair_cost() + 8 and HouseClimate.get_repair_cost() > 0:
+			while HouseEquipment.has_equipment(HouseEquipment.CELLAR) and HouseClimate.house_condition < 90.0 and Inventory.get_amount("wood") >= HouseClimate.get_repair_cost() + 8 and HouseClimate.get_repair_cost() > 0:
 				if not house.get_node("MaintenanceStation").repair():
 					break
 			if not winter:
 				farm_crops()
 			# Charge a real hour outside for field and woodland work.
 			advance(60)
+			buy_installations()
 			outside_minutes += 60
 			enter_house()
 			add_fuel(960 if Weather.current_temperature < 10.0 else 480 if PlayerVitals.body_temperature < 36.5 else 0)
@@ -250,6 +283,7 @@ func prepared_year() -> void:
 		advance(60)
 		if GameTime.total_day % 4 == 0 and GameTime.hour == 0:
 			await get_tree().process_frame
+	check(HouseEquipment.has_equipment(HouseEquipment.CELLAR) and HouseEquipment.has_equipment(HouseEquipment.RACK), "Both installations purchased using real barter")
 	check(GameTime.year == 2 and not SurvivalFailure.dead, "Prepared farm survives through first spring")
 	check(first_winter_stock >= 24.0 * 20.0, "Prepared farm enters winter with at least 20 days of food")
 	check(first_winter_wood >= 20, "Prepared farm carries wood into winter")

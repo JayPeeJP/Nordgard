@@ -123,6 +123,7 @@ func run_tests() -> void:
 		overlay = get_overlay(farm)
 		check(not SurvivalFailure.dead and not SaveManager.has_recovery_file(), "Starting fresh without a save does not create one")
 
+	HouseEquipment.restore_state({HouseEquipment.CELLAR: true, HouseEquipment.RACK: true})
 	# Save two different live farm states for primary and backup recovery.
 	Inventory.select_slot(0)
 	var tree := farm.get_node("Tree") as FarmTree
@@ -293,7 +294,7 @@ func run_tests() -> void:
 	check(GameTime.year == 1 and GameTime.day == 1 and GameTime.total_day == 1 and GameTime.hour == 8 and GameTime.minute == 0 and GameTime.days_per_season == 28, "New game resets date and season length")
 	check(PlayerVitals.health == 100.0 and PlayerVitals.satiety == 100.0 and PlayerVitals.body_temperature == 37.0 and PlayerRest.energy == 100.0 and not PlayerRest.is_resting(), "New player starts healthy and rested")
 	check(Inventory.get_amount("wood") == 20 and Inventory.get_amount("potato") == 5 and Inventory.get_amount("carrot") == 15 and Inventory.selected_slot_index == 0 and Inventory.get_amount("axe") == 1, "Starting inventory restored without duplication")
-	check(FoodStorage.get_total() == 0 and FoodPreservation.contents == null and FoodPreservation.heated_minutes == 0, "New cellar and drying rack empty")
+	check(FoodStorage.get_total() == 0 and FoodPreservation.contents == null and FoodPreservation.heated_minutes == 0, "New farm has no stored food")
 	check(HouseClimate.fuel_minutes == 0 and not HouseClimate.player_inside and HouseClimate.house_condition == 75.0 and HouseClimate.insulation == 60.0, "House quality and fuel reset")
 	check(farm.get_node("Tree").health == 3 and farm.get_node("FarmPlot").current_crop == null and farm.get_node("FarmPlot").soil_state == FarmPlot.SoilState.UNTILLED, "World starts with fresh trees and plots")
 	check(farm.get_node("FarmPlot").last_weather_day == 1 and farm.get_node("FarmPlot").soil_moisture == 70.0, "Fresh plot not prematurely aged")
@@ -317,7 +318,7 @@ func run_tests() -> void:
 	var migrated := SaveManager.capture_state(farm)
 	check(PlayerVitals.health == SaveManager.LEGACY_ZERO_HEALTH_RECOVERY and not SurvivalFailure.dead, "Legacy player gets one-time recovery")
 	check(JSON.stringify(migrated["food_storage"], "", true) == JSON.stringify(legacy["food_storage"], "", true) and JSON.stringify(migrated["plots"], "", true) == JSON.stringify(legacy["plots"], "", true), "Legacy recovery preserves farm and food")
-	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == 14 and SaveManager._read_data(test_path + ".bak")["version"] == 9, "Upgrade keeps legacy backup")
+	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == SaveManager.SAVE_VERSION and SaveManager._read_data(test_path + ".bak")["version"] == 9, "Upgrade keeps legacy backup")
 	finish()
 
 

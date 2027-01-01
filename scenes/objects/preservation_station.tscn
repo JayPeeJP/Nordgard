@@ -6,7 +6,8 @@
 size = Vector2(36, 24)
 
 [node name="PreservationStation" type="StaticBody2D"]
-collision_layer = 4
+visible = false
+collision_layer = 0
 collision_mask = 0
 script = ExtResource("1")
 

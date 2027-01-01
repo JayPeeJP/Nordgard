@@ -1,4 +1,4 @@
-# Save system (version 14)
+# Save system (version 15)
 
 ## Playing
 
@@ -33,6 +33,16 @@ a new farm from the death menu requires confirmation and leaves both existing
 save files unchanged until the player explicitly saves again.
 
 ## Scope and compatibility
+
+Version 15 stores the two purchased house installations in
+`house_equipment` (boolean keys `cellar` and `drying_rack`).
+New games start without either, and the bed and stove are always installed.
+A locked installation may not contain food. Loading versions 7–14 keeps the
+previously free cellar, and loading versions 8–14 keeps the previously free
+drying rack, even if they were empty. Versions 1–6 have neither installation; version 7 only has the cellar. Version 14
+resident life data and all existing inventory, age, rack progress, and stock
+are preserved. Repeated purchases are rejected, and a newly purchased
+installation is immediately usable upon returning to the farm.
 
 Version 14 adds the `village_life` ledger, independent of v13 trade stock
 and trust. It records each resident's health, hunger, body and home
@@ -69,14 +79,14 @@ restored or granted. The quota records the current total day and collected
 wood (0–8), or zero day/zero collected for an unused or expired quota. Invalid
 quota data is rejected before replacing the farm. The next day replenishes
 the allowance; the limit is four during storms and snowstorms.
-Versions 10–14 require living player health (> 0). Death is a session state,
+Versions 10–15 require living player health (> 0). Death is a session state,
 not a saved game. Versions 2–9 with zero health (allowed before death was
 implemented) load with 25 health and all other progress preserved; the next
 successful F5 upgrades the file and enforces the new rule.
 Version 9 stores energy and sleep/rest sessions. Version 8 stores the drying
 rack. Version 7 stores freshness and the food
 cellar. Version 6 introduced bounded stove heating, repeat tilling and paid
-house maintenance. Versions 1–13 still load.
+house maintenance. Versions 1–14 still load.
 Version 1 initializes health and satiety at 100% and body temperature at
 37.0 °C; version 2 preserves all existing vitals. Both start with an unheated
 house at the saved outdoor temperature and the player outside. If an old
@@ -89,16 +99,16 @@ and indoor/outdoor position. Versions 1–4 introduce the default house
 condition (75%) and insulation (60%); version 5 preserves existing quality.
 For older saves, normalize unrealistic previous stove overheating once: the
 restored indoor temperature is at most the greater of 30 °C and the saved
-outdoor temperature. Versions 6–14 keep legitimate high ambient temperatures.
+outdoor temperature. Versions 6–15 keep legitimate high ambient temperatures.
 Repaired/upgrade quality and spent wood are already stored in the house and
 inventory dictionaries; the open maintenance menu is not persistent.
 Versions 1–6 had no shelf-life history: existing food starts fresh and the
-new cellar is empty. The food storage menu is not saved.
+cellar is not installed. The food storage menu is not saved.
 Version 7 preserves existing food freshness and cellar contents exactly, with
-the new drying rack empty. The drying menu is not persistent.
+the drying rack not yet installed. The drying menu is not persistent.
 Versions 1–8 start with 100 energy and no active rest session. All older
 fields are retained according to their original supported version.
-F5 upgrades the save to version 14 and keeps the previous valid file as a
+F5 upgrades the save to version 15 and keeps the previous valid file as a
 backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
 requires a save migration, or a new save. As the world expands, add persistent
@@ -117,6 +127,7 @@ godot --headless --path . --editor --import --quit
 godot --headless --path . res://tests/smoke_test.tscn
 godot --headless --path . res://tests/save_system_test.tscn
 godot --headless --path . res://tests/house_test.tscn
+godot --headless --path . res://tests/house_equipment_test.tscn
 godot --headless --path . res://tests/stove_test.tscn
 godot --headless --path . res://tests/house_insulation_test.tscn
 godot --headless --path . res://tests/gameplay_fixes_test.tscn

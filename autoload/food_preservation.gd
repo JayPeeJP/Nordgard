@@ -27,7 +27,7 @@ func is_ready() -> bool:
 
 func can_start() -> bool:
 	var selected := Inventory.get_selected_slot()
-	return contents == null and HouseClimate.is_burning() and selected != null and RECIPES.has(selected.item.item_id)
+	return HouseEquipment.has_equipment(HouseEquipment.RACK) and contents == null and HouseClimate.is_burning() and selected != null and RECIPES.has(selected.item.item_id)
 
 
 func start_selected(quantity: int) -> int:
@@ -48,7 +48,7 @@ func start_selected(quantity: int) -> int:
 # Both returning raw food and collecting finished food preserve precise age.
 # When the bag is full, the remainder stays on the rack with its progress.
 func collect() -> int:
-	if contents == null:
+	if not HouseEquipment.has_equipment(HouseEquipment.RACK) or contents == null:
 		return 0
 	var moved := contents.amount - Inventory.add_item(contents.item.item_id, contents.amount, contents.peek_batches(contents.amount))
 	contents.take(moved)
