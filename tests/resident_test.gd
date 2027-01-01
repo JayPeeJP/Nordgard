@@ -158,7 +158,7 @@ func run_tests() -> void:
 	var before_save_positions := snapshot_positions()
 	world.player.global_position = FarmWorld.VILLAGE_ORIGIN + Vector2(350, 422)
 	var saved := SaveManager.capture_state(world)
-	check(saved["version"] == 13 and not saved.has("residents") and saved.has("village_social"), "Routine has no independent mutable save state")
+	check(saved["version"] == 14 and not saved.has("residents") and saved.has("village_social"), "Routine has no independent mutable save state")
 	check(SaveManager.save_game(test_path), "Save during residents' evening walk")
 	set_clock(18, 0)
 	check(all_at(VillageResident.Activity.EVENING, "evening_spot"), "Evening leisure")
@@ -182,7 +182,7 @@ func run_tests() -> void:
 	refresh_nodes()
 	await settle()
 	check(world.location == FarmWorld.VILLAGE and GameTime.hour == 17 and GameTime.minute == 15 and snapshot_positions() == before_save_positions, "Loading reconstructs walking positions and time exactly")
-	check(JSON.stringify(saved, "", true) == JSON.stringify(SaveManager.capture_state(world), "", true), "Entire v13 save round-trip unchanged")
+	check(JSON.stringify(saved, "", true) == JSON.stringify(SaveManager.capture_state(world), "", true), "Entire v14 save round-trip unchanged")
 	set_clock(22, 0)
 	check(all_away(), "Night absence after reload")
 	world.player.global_position = residents[0].global_position

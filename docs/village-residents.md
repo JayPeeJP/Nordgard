@@ -26,7 +26,7 @@ exposes contextual conversation, barter and gifts. See [village-social.md](villa
 
 Movement uses linear interpolation between marked positions at game-minute
 intervals. It is deterministic even if the player sleeps, uses test time,
-visits the farm, or loads a save. The schedule itself needs no independent position save; the v13 social ledger stores trust and stock.
+visits the farm, or loads a save. The schedule itself needs no independent position save; the v13 social ledger stores trust and stock, and v14 stores survival and requests.
 There are no simulated interiors yet; residents disappear overnight.
 
 ## Editing the map
@@ -38,7 +38,7 @@ temporarily near the meeting house), so moving a building moves its work
 point. Break and evening markers live under `RoutineSpots`. Drag the markers
 or change a resident's exported marker references as the layout changes.
 Keep the straight segments between markers clear of buildings and the well.
-Pathfinding, interior locations, character sprites and animation are deferred.
+Actual interiors, pathfinding, character sprites and animation are deferred. The village survival simulation abstracts homes and workplaces. A dead resident no longer follows the schedule or interacts. See [living-village.md](living-village.md).
 
 ## Automated test
 

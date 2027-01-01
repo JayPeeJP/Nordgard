@@ -1,4 +1,4 @@
-# Save system (version 13)
+# Save system (version 14)
 
 ## Playing
 
@@ -34,6 +34,17 @@ save files unchanged until the player explicitly saves again.
 
 ## Scope and compatibility
 
+Version 14 adds the `village_life` ledger, independent of v13 trade stock
+and trust. It records each resident's health, hunger, body and home
+temperature, illness, remaining fuel hours, last work day, death day/cause,
+and the two accepted help requests with progress and resolution/completion days.
+A dead resident cannot have active requests or fuel; invalid health,
+temperatures, progress, and dates are rejected. Version 13 keeps its exact
+social ledger and location while initializing only the new resident life data.
+Versions 1–12 initialize both resident ledgers. Loading never ticks time or
+grants extra food to an existing v13 stock. Death remains permanent within
+the saved timeline; a new game or earlier save can restore residents.
+
 Version 13 adds the `village_social` ledger keyed by the three stable resident IDs.
 It stores trust (0–100), last total-day markers for dialogue choices, gifts and
 trades (0 for never), and finite NPC stock with exact food batch freshness.
@@ -58,14 +69,14 @@ restored or granted. The quota records the current total day and collected
 wood (0–8), or zero day/zero collected for an unused or expired quota. Invalid
 quota data is rejected before replacing the farm. The next day replenishes
 the allowance; the limit is four during storms and snowstorms.
-Versions 10–13 require living player health (> 0). Death is a session state,
+Versions 10–14 require living player health (> 0). Death is a session state,
 not a saved game. Versions 2–9 with zero health (allowed before death was
 implemented) load with 25 health and all other progress preserved; the next
 successful F5 upgrades the file and enforces the new rule.
 Version 9 stores energy and sleep/rest sessions. Version 8 stores the drying
 rack. Version 7 stores freshness and the food
 cellar. Version 6 introduced bounded stove heating, repeat tilling and paid
-house maintenance. Versions 1–12 still load.
+house maintenance. Versions 1–13 still load.
 Version 1 initializes health and satiety at 100% and body temperature at
 37.0 °C; version 2 preserves all existing vitals. Both start with an unheated
 house at the saved outdoor temperature and the player outside. If an old
@@ -78,7 +89,7 @@ and indoor/outdoor position. Versions 1–4 introduce the default house
 condition (75%) and insulation (60%); version 5 preserves existing quality.
 For older saves, normalize unrealistic previous stove overheating once: the
 restored indoor temperature is at most the greater of 30 °C and the saved
-outdoor temperature. Versions 6–13 keep legitimate high ambient temperatures.
+outdoor temperature. Versions 6–14 keep legitimate high ambient temperatures.
 Repaired/upgrade quality and spent wood are already stored in the house and
 inventory dictionaries; the open maintenance menu is not persistent.
 Versions 1–6 had no shelf-life history: existing food starts fresh and the
@@ -87,7 +98,7 @@ Version 7 preserves existing food freshness and cellar contents exactly, with
 the new drying rack empty. The drying menu is not persistent.
 Versions 1–8 start with 100 energy and no active rest session. All older
 fields are retained according to their original supported version.
-F5 upgrades the save to version 13 and keeps the previous valid file as a
+F5 upgrades the save to version 14 and keeps the previous valid file as a
 backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
 requires a save migration, or a new save. As the world expands, add persistent
@@ -167,7 +178,7 @@ distinguish freshly prepared plots from previously harvested plots.
 
 ## Food freshness
 
-Versions 7–13 require a `food_batches` array for each nonempty hotbar slot,
+Versions 7–14 require a `food_batches` array for each nonempty hotbar slot,
 stored food and world drop. Non-perishable items use an empty array;
 perishable items store positive quantities and remaining integer freshness
 units per lot. Their quantities must sum exactly to the parent amount.
@@ -182,7 +193,7 @@ the previous version in the regular backup when upgrading.
 
 ## Drying rack
 
-Versions 8–13 require a `food_preservation` dictionary containing
+Versions 8–14 require a `food_preservation` dictionary containing
 `contents` (null or a valid food slot of 1–10 units) and `heated_minutes`
 (0–120). Empty rack requires zero progress; raw food requires less than
 120 heated minutes and a supported raw ingredient; ready output requires
@@ -195,7 +206,7 @@ finished food as well.
 
 ## Sleep, rest and energy
 
-Versions 9–13 require a `rest` dictionary: finite energy (0–100), mode
+Versions 9–14 require a `rest` dictionary: finite energy (0–100), mode
 (0 awake, 1 resting, 2 sleeping), total and remaining session minutes.
 An awake player has both minute fields zero. A rest session is 60 minutes;
 a sleep session is up to 720 minutes. Both require positive remaining time,

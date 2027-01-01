@@ -23,6 +23,7 @@ const NIGHT_START := 21 * 60
 
 var activity: Activity = Activity.AWAY
 var _configured := false
+var alive := true
 
 @onready var name_label: Label = $NameLabel
 @onready var clothing: Polygon2D = $Coat
@@ -44,6 +45,10 @@ func _ready() -> void:
 
 func _on_time_changed(_day: int, hour: int, minute: int) -> void:
 	if not _configured:
+		return
+	if not alive:
+		activity = Activity.AWAY
+		_set_presence(false)
 		return
 
 	# Derive the routine entirely from the shared calendar, not real seconds.
@@ -112,7 +117,7 @@ func activity_text() -> String:
 
 
 func can_use() -> bool:
-	if not _configured or activity == Activity.AWAY or SurvivalFailure.dead or PlayerRest.is_resting() or HouseClimate.player_inside:
+	if not _configured or not alive or activity == Activity.AWAY or SurvivalFailure.dead or PlayerRest.is_resting() or HouseClimate.player_inside:
 		return false
 	var world := get_tree().current_scene as FarmWorld
 	return world != null and world.location == FarmWorld.VILLAGE and world.is_in_active_map(global_position) and world.player.global_position.distance_to(global_position) <= INTERACTION_REACH
@@ -121,3 +126,10 @@ func can_use() -> bool:
 func interact() -> void:
 	if can_use():
 		interaction_requested.emit(profile, activity_text())
+
+
+func set_alive(value: bool) -> void:
+	if alive == value:
+		return
+	alive = value
+	_on_time_changed(GameTime.day, GameTime.hour, GameTime.minute)

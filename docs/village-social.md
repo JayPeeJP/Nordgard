@@ -24,9 +24,8 @@ During a resident's WORK schedule (07:00–11:30 and 13:00–17:00), choose a
 preconfigured barter offer. There is no currency yet: buy/sell by exchanging
 resources. Offer prices and initial stock are editable in the profile.
 Goods: wood, potatoes, carrots, dried potatoes, dried carrots. Essential tools
-are excluded. Each resident has finite stock, capped at 200 per good. Stock
-is not magically replenished; NPC production, consumption, and survival are
-part of the next package. Stored perishable goods age at cellar rate; outgoing
+are excluded. Each resident has finite stock, capped at 200 per good. Stock is not magically replenished; the living-village system now models
+production, consumption, preservation and neighbor transfers. Stored perishable goods age at cellar rate; outgoing
 food retains the exact original freshness, not a new shelf life. The UI shows
 remaining quantity and approximate carrying shelf life of the oldest lot.
 
@@ -37,9 +36,9 @@ both sides unchanged, including food age and trust. No food or wood is dropped
 on the ground during trade. No passive trades happen while the player is away.
 
 ## Persistence / next steps
-The save format is v13, with robust validation and migration from v1–12.
-The ledger is designed as the seed for resident food and fuel reserves.
-Health, heating, production, requests for help and deaths will arrive in
-package 2. The present dialogue is topic-based, not a full quest tree.
+The save format is now v14, with v13 retaining the same social ledger.
+The stock is shared with the living-village system, including help requests
+and death. See [living-village.md](living-village.md). The present dialogue
+is topic-based, not a full scripted quest tree.
 
 Automated test: `godot --headless --path . res://tests/social_test.tscn`

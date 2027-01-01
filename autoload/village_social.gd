@@ -139,6 +139,14 @@ func _plan_trade(resident: Node, index: int) -> Dictionary:
 	var source: InventorySlot = stock.get(receive)
 	if source == null or source.amount < quantity:
 		return _failure("Utsolgt.")
+	# Protect the last day's supply. Payment in food is counted too.
+	var receiving_item := ItemDatabase.get_item(receive)
+	var giving_item := ItemDatabase.get_item(give)
+	var food_after := food_points(id) + cost * roundi(giving_item.satiety_restore) - quantity * roundi(receiving_item.satiety_restore)
+	if receiving_item.is_edible() and food_after < 24 and food_after < food_points(id):
+		return _failure("Jeg må beholde nok mat til meg selv.")
+	if receive == "wood" and (Weather.current_temperature < 8.0 or GameTime.get_season() == "Vinter") and source.amount - quantity < 4:
+		return _failure("Jeg trenger veden til å holde varmen.")
 	if stock_amount(id, give) + cost > STOCK_LIMIT:
 		return _failure("NPCens lager er fullt.")
 	if not Inventory.has_item(give, cost):
@@ -260,3 +268,53 @@ func restore_state(data: Dictionary) -> void:
 			state["stock"][item_id] = InventorySlot.new(ItemDatabase.get_item(item_id), int(slot["amount"]), slot["food_batches"])
 		residents[id] = state
 		resident_changed.emit(id)
+
+
+# Shared reserve/transfer primitives for the living village. These use the
+# same slots and freshness batches as player barter, not a parallel supply.
+func food_points(id: String) -> int:
+	var result := 0
+	if not residents.has(id):
+		return result
+	for slot: InventorySlot in residents[id]["stock"].values():
+		if slot.item.is_edible():
+			result += slot.amount * roundi(slot.item.satiety_restore)
+	return result
+
+
+func add_stock_limited(id: String, item_id: String, quantity: int, batches: Array = []) -> int:
+	var count := clampi(quantity, 0, STOCK_LIMIT - stock_amount(id, item_id))
+	if count <= 0:
+		return 0
+	# Trim supplied batches if capacity clipped the requested transfer.
+	var actual := batches
+	if not batches.is_empty() and count < quantity:
+		var incoming := InventorySlot.new(ItemDatabase.get_item(item_id), quantity, batches)
+		actual = incoming.take(count)
+	_add_stock(id, item_id, count, actual)
+	return count
+
+
+func take_stock(id: String, item_id: String, quantity: int) -> Array[Dictionary]:
+	var stock: Dictionary = residents[id]["stock"]
+	var slot: InventorySlot = stock.get(item_id)
+	if slot == null:
+		return []
+	var lots := slot.take(quantity)
+	if slot.is_empty():
+		stock.erase(item_id)
+	return lots
+
+
+func oldest_food(id: String, eligible: Array = GOODS) -> String:
+	var oldest := ""
+	var freshness := INF
+	for item_id in eligible:
+		var slot: InventorySlot = residents[id]["stock"].get(item_id)
+		if slot == null or not slot.item.is_edible() or slot.food_batches.is_empty():
+			continue
+		var remaining := float(slot.food_batches[0]["freshness"])
+		if remaining < freshness:
+			freshness = remaining
+			oldest = item_id
+	return oldest

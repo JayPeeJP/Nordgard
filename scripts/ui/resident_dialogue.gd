@@ -1,11 +1,13 @@
 class_name ResidentDialogue
 extends PanelContainer
 
-enum Page { TALK, TRADE, GIFT }
+enum Page { TALK, TRADE, GIFT, HELP }
 
 @onready var title_label: Label = $Margin/Content/Header/Name
 @onready var close_button: Button = $Margin/Content/Header/Close
 @onready var info_label: Label = $Margin/Content/Info
+@onready var life_label: Label = $Margin/Content/Life
+@onready var help_tab: Button = $Margin/Content/Tabs/Help
 @onready var speech: Label = $Margin/Content/Speech
 @onready var talk_tab: Button = $Margin/Content/Tabs/Talk
 @onready var trade_tab: Button = $Margin/Content/Tabs/Trade
@@ -28,6 +30,8 @@ func _ready() -> void:
 	talk_tab.pressed.connect(_set_page.bind(Page.TALK))
 	trade_tab.pressed.connect(_set_page.bind(Page.TRADE))
 	gift_tab.pressed.connect(_set_page.bind(Page.GIFT))
+	help_tab.pressed.connect(_set_page.bind(Page.HELP))
+	VillageLife.life_changed.connect(_resident_changed)
 	Inventory.inventory_changed.connect(_refresh)
 	VillageSocial.resident_changed.connect(_resident_changed)
 	GameTime.time_changed.connect(_clock_changed)
@@ -99,6 +103,11 @@ func _set_page(next: Page) -> void:
 		Page.GIFT:
 			for item_id in VillageSocial.GOODS:
 				_add_choice("", _gift.bind(item_id))
+		Page.HELP:
+			for kind in VillageLife.KINDS:
+				_add_choice("", _accept_help.bind(kind))
+			for item_id in VillageSocial.GOODS:
+				_add_choice("", _deliver_help.bind(item_id))
 	scroll.scroll_vertical = 0
 	_refresh()
 
@@ -123,6 +132,8 @@ func _refresh() -> void:
 	talk_tab.button_pressed = page == Page.TALK
 	trade_tab.button_pressed = page == Page.TRADE
 	gift_tab.button_pressed = page == Page.GIFT
+	help_tab.button_pressed = page == Page.HELP
+	life_label.text = VillageLife.status_text(id)
 	match page:
 		Page.TALK:
 			for i in [4, 5]:
@@ -152,12 +163,36 @@ func _refresh() -> void:
 					button.text += " – " + status["reason"]
 				button.disabled = not status["ok"]
 
+		Page.HELP:
+			for i in range(VillageLife.KINDS.size()):
+				var kind: String = VillageLife.KINDS[i]
+				var button := choice_buttons[i]
+				button.text = VillageLife.request_text(id, kind)
+				button.disabled = not VillageLife.can_accept(id, kind)
+				if not button.disabled:
+					button.text += "\nGodta oppdrag"
+			for i in range(VillageSocial.GOODS.size()):
+				var item_id: String = VillageSocial.GOODS[i]
+				var status := VillageLife.delivery_status(resident, item_id)
+				var button := choice_buttons[i + VillageLife.KINDS.size()]
+				button.text = "Lever " + ItemDatabase.get_item(item_id).display_name
+				if status["ok"]:
+					button.text += " × %d" % status["quantity"]
+				else:
+					button.text += " – " + status["reason"]
+				button.disabled = not status["ok"]
+
+
 
 func _ask(topic: String) -> void:
 	if not _can_use():
 		close_panel()
 		return
 	speech.text = VillageSocial.dialogue_line(resident.profile.resident_id, topic)
+	if topic == "community":
+		for id in VillageSocial.PROFILES:
+			if not VillageLife.is_alive(id):
+				speech.text += " Vi savner " + VillageSocial.PROFILES[id].display_name + "."
 	status_label.text = ""
 
 
@@ -210,3 +245,21 @@ func _clock_changed(_day: int, _hour: int, _minute: int) -> void:
 func _survival_changed() -> void:
 	if SurvivalFailure.dead:
 		close_panel()
+
+
+func _accept_help(kind: String) -> void:
+	if not _can_use():
+		close_panel()
+		return
+	var result := VillageLife.accept_request(resident, kind)
+	status_label.text = result["reason"]
+	_refresh()
+
+
+func _deliver_help(item_id: String) -> void:
+	if not _can_use():
+		close_panel()
+		return
+	var result := VillageLife.deliver(resident, item_id)
+	status_label.text = result["reason"]
+	_refresh()
