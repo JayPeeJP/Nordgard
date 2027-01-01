@@ -29,6 +29,7 @@ FoodPreservation="*res://autoload/food_preservation.gd"
 PlayerVitals="*res://autoload/player_vitals.gd"
 PlayerRest="*res://autoload/player_rest.gd"
 SurvivalFailure="*res://autoload/survival_failure.gd"
+VillageSocial="*res://autoload/village_social.gd"
 SaveManager="*res://autoload/save_manager.gd"
 
 [display]

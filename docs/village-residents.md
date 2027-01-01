@@ -7,8 +7,8 @@ personality, greeting and temporary clothing/hair colors are editable
 not be renamed once relationship/commerce/survival save state is introduced.
 
 Residents use the existing E interaction system, with a non-blocking interaction
-shape (layer 4). A short HUD greeting identifies the person and current
-activity; there is no dialogue tree, commerce, relationship or survival state yet.
+shape (layer 4). A conversation panel now identifies the person and current activity and
+exposes contextual conversation, barter and gifts. See [village-social.md](village-social.md).
 
 ## Routine (shared game clock)
 
@@ -26,7 +26,7 @@ activity; there is no dialogue tree, commerce, relationship or survival state ye
 
 Movement uses linear interpolation between marked positions at game-minute
 intervals. It is deterministic even if the player sleeps, uses test time,
-visits the farm, or loads a save. Existing save schema v12 is unchanged.
+visits the farm, or loads a save. The schedule itself needs no independent position save; the v13 social ledger stores trust and stock.
 There are no simulated interiors yet; residents disappear overnight.
 
 ## Editing the map

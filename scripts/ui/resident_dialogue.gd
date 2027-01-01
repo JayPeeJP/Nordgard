@@ -1,0 +1,212 @@
+class_name ResidentDialogue
+extends PanelContainer
+
+enum Page { TALK, TRADE, GIFT }
+
+@onready var title_label: Label = $Margin/Content/Header/Name
+@onready var close_button: Button = $Margin/Content/Header/Close
+@onready var info_label: Label = $Margin/Content/Info
+@onready var speech: Label = $Margin/Content/Speech
+@onready var talk_tab: Button = $Margin/Content/Tabs/Talk
+@onready var trade_tab: Button = $Margin/Content/Tabs/Trade
+@onready var gift_tab: Button = $Margin/Content/Tabs/Gift
+@onready var choices: VBoxContainer = $Margin/Content/Scroll/Choices
+@onready var scroll: ScrollContainer = $Margin/Content/Scroll
+@onready var status_label: Label = $Margin/Content/Status
+
+var resident: VillageResident
+var page: Page = Page.TALK
+var choice_buttons: Array[Button] = []
+var _last_day := -1
+var _last_activity := -1
+
+
+func _ready() -> void:
+	hide()
+	set_process(false)
+	close_button.pressed.connect(close_panel)
+	talk_tab.pressed.connect(_set_page.bind(Page.TALK))
+	trade_tab.pressed.connect(_set_page.bind(Page.TRADE))
+	gift_tab.pressed.connect(_set_page.bind(Page.GIFT))
+	Inventory.inventory_changed.connect(_refresh)
+	VillageSocial.resident_changed.connect(_resident_changed)
+	GameTime.time_changed.connect(_clock_changed)
+	SurvivalFailure.state_changed.connect(_survival_changed)
+
+
+func open_for(target: Node) -> void:
+	if not target is VillageResident or not target.can_use():
+		return
+	resident = target
+	show()
+	set_process(true)
+	_last_day = GameTime.total_day
+	_last_activity = int(resident.activity)
+	title_label.text = resident.profile.display_name + " – " + resident.profile.occupation
+	speech.text = VillageSocial.greeting(resident.profile.resident_id)
+	_set_page(Page.TALK)
+
+
+func _input(event: InputEvent) -> void:
+	if visible and (event.is_action_pressed("interact") or event.is_action_pressed("ui_cancel")):
+		get_viewport().set_input_as_handled()
+		close_panel()
+
+
+func _process(_delta: float) -> void:
+	if not _can_use():
+		close_panel()
+	elif _last_activity != int(resident.activity) or _last_day != GameTime.total_day:
+		_last_activity = int(resident.activity)
+		_last_day = GameTime.total_day
+		_refresh()
+
+
+func _can_use() -> bool:
+	return is_instance_valid(resident) and resident.can_use()
+
+
+func close_panel() -> void:
+	var focused := get_viewport().gui_get_focus_owner()
+	if focused != null and is_ancestor_of(focused):
+		focused.release_focus()
+	hide()
+	set_process(false)
+	resident = null
+
+
+func _set_page(next: Page) -> void:
+	if not _can_use():
+		close_panel()
+		return
+	page = next
+	status_label.text = ""
+	for child in choices.get_children():
+		choices.remove_child(child)
+		child.queue_free()
+	choice_buttons.clear()
+	match page:
+		Page.TALK:
+			_add_choice("Hva arbeider du med?", _ask.bind("work"))
+			_add_choice("Hvordan er livet i bygda?", _ask.bind("community"))
+			_add_choice("Hva synes du om været?", _ask.bind("weather"))
+			_add_choice("Hvordan forbereder du deg til vinteren?", _ask.bind("winter"))
+			_add_choice("Jeg vil gjerne bidra i bygda.", _intention.bind(true))
+			_add_choice("Jeg passer helst meg selv.", _intention.bind(false))
+		Page.TRADE:
+			for index in range(resident.profile.trade_offers.size()):
+				_add_choice("", _trade.bind(index))
+		Page.GIFT:
+			for item_id in VillageSocial.GOODS:
+				_add_choice("", _gift.bind(item_id))
+	scroll.scroll_vertical = 0
+	_refresh()
+
+
+func _add_choice(text: String, action: Callable) -> void:
+	var button := Button.new()
+	button.text = text
+	button.alignment = HORIZONTAL_ALIGNMENT_LEFT
+	button.custom_minimum_size.y = 34
+	button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	button.pressed.connect(action)
+	choices.add_child(button)
+	choice_buttons.append(button)
+
+
+func _refresh() -> void:
+	if not visible or not _can_use():
+		return
+	var id := resident.profile.resident_id
+	info_label.text = "%s  |  Tillit: %d/100 (%s)" % [resident.activity_text(), VillageSocial.trust(id), VillageSocial.trust_label(id)]
+	talk_tab.button_pressed = page == Page.TALK
+	trade_tab.button_pressed = page == Page.TRADE
+	gift_tab.button_pressed = page == Page.GIFT
+	match page:
+		Page.TALK:
+			for i in [4, 5]:
+				choice_buttons[i].disabled = not VillageSocial.can_choose(id)
+				choice_buttons[i].tooltip_text = "Allerede snakket om dette i dag." if choice_buttons[i].disabled else "Påvirker tilliten én gang per dag."
+		Page.TRADE:
+			for index in range(choice_buttons.size()):
+				var offer := VillageSocial.offer_details(id, index)
+				var status := VillageSocial.trade_status(resident, index)
+				var button := choice_buttons[index]
+				var receive_item := ItemDatabase.get_item(offer["receive"])
+				var stock := VillageSocial.stock_amount(id, offer["receive"])
+				button.text = "Gi %d × %s  →  Få %d × %s\nLager: %d" % [offer["cost"], ItemDatabase.get_item(offer["give"]).display_name, offer["amount"], receive_item.display_name, stock]
+				if receive_item.is_perishable() and stock > 0:
+					button.text += " | Eldste: ca. %d d i sekken" % VillageSocial.stock_days(id, receive_item.item_id)
+				if not status["ok"]:
+					button.text += "\n" + status["reason"]
+				button.disabled = not status["ok"]
+				button.tooltip_text = "Rabatt ved 50 tillit." if status["ok"] else status["reason"]
+		Page.GIFT:
+			for i in range(choice_buttons.size()):
+				var item_id: String = VillageSocial.GOODS[i]
+				var status := VillageSocial.gift_status(resident, item_id)
+				var button := choice_buttons[i]
+				button.text = "Gi 1 × %s (du har %d)" % [ItemDatabase.get_item(item_id).display_name, Inventory.get_amount(item_id)]
+				if not status["ok"]:
+					button.text += " – " + status["reason"]
+				button.disabled = not status["ok"]
+
+
+func _ask(topic: String) -> void:
+	if not _can_use():
+		close_panel()
+		return
+	speech.text = VillageSocial.dialogue_line(resident.profile.resident_id, topic)
+	status_label.text = ""
+
+
+func _intention(helpful: bool) -> void:
+	if not _can_use():
+		close_panel()
+		return
+	var id := resident.profile.resident_id
+	var before := VillageSocial.trust(id)
+	speech.text = VillageSocial.choose_intention(resident, helpful)
+	var change := VillageSocial.trust(id) - before
+	status_label.text = "%+d tillit" % change if change != 0 else "Ingen endring i tillit."
+	_refresh()
+
+
+func _trade(index: int) -> void:
+	if not _can_use():
+		close_panel()
+		return
+	var result := VillageSocial.trade(resident, index)
+	status_label.text = result["reason"]
+	_refresh()
+
+
+func _gift(item_id: String) -> void:
+	if not _can_use():
+		close_panel()
+		return
+	var result := VillageSocial.give_gift(resident, item_id)
+	status_label.text = result["reason"]
+	_refresh()
+
+
+func _resident_changed(id: String) -> void:
+	if is_instance_valid(resident) and resident.profile.resident_id == id:
+		_refresh()
+
+
+func _clock_changed(_day: int, _hour: int, _minute: int) -> void:
+	if not visible:
+		return
+	if not _can_use():
+		close_panel()
+	elif _last_day != GameTime.total_day or _last_activity != int(resident.activity):
+		_last_day = GameTime.total_day
+		_last_activity = int(resident.activity)
+		_refresh()
+
+
+func _survival_changed() -> void:
+	if SurvivalFailure.dead:
+		close_panel()

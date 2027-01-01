@@ -303,7 +303,7 @@ func run_tests() -> void:
 	var migrated := SaveManager.capture_state(farm)
 	check(PlayerRest.energy == 100.0 and not PlayerRest.is_resting() and not GameTime.rest_time_enabled, "Old save defaults to fully rested, awake")
 	check(JSON.stringify(migrated["food_preservation"], "", true) == JSON.stringify(legacy["food_preservation"], "", true) and JSON.stringify(migrated["food_storage"], "", true) == JSON.stringify(legacy["food_storage"], "", true), "Prior food state preserved")
-	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == 12 and SaveManager._read_data(test_path + ".bak")["version"] == 8, "Upgrade keeps version 8 backup")
+	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == 13 and SaveManager._read_data(test_path + ".bak")["version"] == 8, "Upgrade keeps version 8 backup")
 	finish()
 
 

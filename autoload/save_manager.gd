@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 12
+const SAVE_VERSION := 13
+const LOCATION_SAVE_VERSION := 12
 const WOODLOT_SAVE_VERSION := 11
 const DEATH_SAVE_VERSION := 10
 const REST_SAVE_VERSION := 9
@@ -189,6 +190,7 @@ func start_new_game() -> bool:
 	Inventory.reset_to_start()
 	FoodStorage.restore_state({})
 	FoodPreservation.restore_state({})
+	VillageSocial.reset_to_start()
 	HouseClimate.restore_state(HouseClimate.default_state(Weather.current_temperature))
 	PlayerVitals.restore_state(PlayerVitals.default_state())
 	PlayerRest.restore_state(PlayerRest.default_state())
@@ -275,7 +277,8 @@ func capture_state(farm: Node) -> Dictionary:
 		"plots": plots,
 		"trees": trees,
 		"woodlot": farm.get_node("Woodlot").capture_state(),
-		"world_items": items
+		"world_items": items,
+		"village_social": VillageSocial.capture_state()
 	}
 
 
@@ -288,7 +291,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == LOCATION_SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -371,6 +374,28 @@ func _valid_rest(data: Dictionary, template: Node) -> bool:
 	return vitals["health"] > 0.0 and vitals["satiety"] > 0.0 and vitals["body_temperature"] > 33.0 and vitals["body_temperature"] < 40.0
 
 
+func _valid_village_social(value: Variant, total_day: int) -> bool:
+	if not value is Dictionary or value.size() != VillageSocial.PROFILES.size():
+		return false
+	for id in VillageSocial.PROFILES:
+		var entry = value.get(id)
+		if not entry is Dictionary or not _integer(entry.get("trust"), 0, VillageSocial.MAX_TRUST):
+			return false
+		for field in VillageSocial.DAY_FIELDS:
+			if not _integer(entry.get(field), 0, total_day):
+				return false
+		var stock = entry.get("stock")
+		if not stock is Dictionary or stock.size() > VillageSocial.GOODS.size():
+			return false
+		for item_id in stock:
+			var slot = stock[item_id]
+			if item_id not in VillageSocial.GOODS or not slot is Dictionary or slot.get("item_id") != item_id or not _integer(slot.get("amount"), 1, VillageSocial.STOCK_LIMIT):
+				return false
+			if not _valid_batches(slot, _item(item_id)):
+				return false
+	return true
+
+
 # Validate all fields before replacing the running scene. JSON numbers
 # decode as floats, so integer fields are checked and explicitly converted.
 func validate_state(data: Dictionary, template: Node) -> bool:
@@ -381,10 +406,10 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			return false
 	if not data.get("world_items") is Array:
 		return false
-	var location = data.get("location") if data["version"] >= SAVE_VERSION else FarmWorld.FARM
+	var location = data.get("location") if data["version"] >= LOCATION_SAVE_VERSION else FarmWorld.FARM
 	if not FarmWorld.valid_location(location):
 		return false
-	if data["version"] >= SAVE_VERSION and not FarmWorld.valid_local_position(_decode_position(data["player_position"])):
+	if data["version"] >= LOCATION_SAVE_VERSION and not FarmWorld.valid_local_position(_decode_position(data["player_position"])):
 		return false
 	if data["version"] >= VITALS_SAVE_VERSION:
 		if not data.get("vitals") is Dictionary:
@@ -439,6 +464,9 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			return false
 		if int(woodlot["day"]) not in [0, total] or (int(woodlot["day"]) == 0) != (int(woodlot["collected"]) == 0):
 			return false
+
+	if data["version"] >= SAVE_VERSION and not _valid_village_social(data.get("village_social"), total):
+		return false
 
 	var weather: Dictionary = data["weather"]
 	if not weather.get("type") in WEATHER_TYPES or not _number(weather.get("temperature"), -100, 100) or not _number(weather.get("target_temperature"), -100, 100) or not _integer(weather.get("days_remaining"), 0, 365):
@@ -555,11 +583,12 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	Inventory.inventory_changed.emit()
 	FoodStorage.restore_state(data["food_storage"] if data["version"] >= FRESHNESS_SAVE_VERSION else {})
 	FoodPreservation.restore_state(data["food_preservation"] if data["version"] >= PRESERVATION_SAVE_VERSION else {})
+	VillageSocial.restore_state(data["village_social"] if data["version"] >= SAVE_VERSION else {})
 
 	var player := farm.get_node("Player") as CharacterBody2D
 	var house := farm.get_node("House") as FarmHouse
 	var player_position := _decode_position(data["player_position"])
-	var location: String = data["location"] if data["version"] >= SAVE_VERSION else FarmWorld.FARM
+	var location: String = data["location"] if data["version"] >= LOCATION_SAVE_VERSION else FarmWorld.FARM
 	var house_state := HouseClimate.default_state(Weather.current_temperature)
 	if data["version"] >= HOUSE_SAVE_VERSION:
 		house_state = data["house"].duplicate()

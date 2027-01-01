@@ -19,13 +19,13 @@ var location: String = FARM
 func _ready() -> void:
 	for resident in $Village/Residents.get_children():
 		if resident.has_signal("interaction_requested"):
-			resident.interaction_requested.connect(_on_resident_interaction)
+			resident.interaction_requested.connect(_on_resident_interaction.bind(resident))
 	_apply_view()
 
 
-func _on_resident_interaction(profile: ResidentProfile, activity: String) -> void:
+func _on_resident_interaction(_profile: ResidentProfile, _activity: String, resident: Node) -> void:
 	if location == VILLAGE:
-		hud.call("show_resident_feedback", profile, activity)
+		hud.call("open_resident_dialogue", resident)
 
 
 static func valid_location(value: Variant) -> bool:
@@ -90,4 +90,4 @@ func _apply_view() -> void:
 	map_camera.make_current()
 	map_camera.force_update_scroll()
 	hud.call("update_map", location)
-	hud.call("clear_resident_feedback")
+	hud.call("close_resident_dialogue")

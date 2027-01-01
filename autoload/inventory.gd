@@ -190,3 +190,60 @@ func age_food() -> int:
 	if changed:
 		_notify_inventory_changed()
 	return spoiled
+
+
+# Plan a complete exchange on a copy, preserving the actual outgoing lots.
+# A fully occupied hotbar can receive goods if payment frees a usable slot.
+# No inventory signal or mutation occurs until the caller commits the plan.
+func plan_exchange(give_id: String, give_amount: int, receive_id: String = "", receive_amount: int = 0, incoming_batches: Array = []) -> Dictionary:
+	if give_amount <= 0 or not has_item(give_id, give_amount) or receive_amount < 0 or (receive_amount > 0 and (give_id == receive_id or ItemDatabase.get_item(receive_id) == null)):
+		return {}
+	var planned: Array[InventorySlot] = []
+	for slot in slots:
+		planned.append(null if slot == null else InventorySlot.new(slot.item, slot.amount, slot.food_batches))
+	var order: Array[int] = [selected_slot_index]
+	for i in range(planned.size() - 1, -1, -1):
+		if i != selected_slot_index:
+			order.append(i)
+	var outgoing: Array[Dictionary] = []
+	var remaining := give_amount
+	for i in order:
+		var slot := planned[i]
+		if slot == null or slot.item.item_id != give_id:
+			continue
+		var count := mini(remaining, slot.amount)
+		outgoing.append_array(slot.take(count))
+		remaining -= count
+		if slot.is_empty():
+			planned[i] = null
+		if remaining == 0:
+			break
+	if remaining != 0:
+		return {}
+	if receive_amount > 0:
+		var item := ItemDatabase.get_item(receive_id)
+		var incoming := InventorySlot.new(item, receive_amount, incoming_batches)
+		remaining = receive_amount
+		for slot in planned:
+			if slot == null or slot.item.item_id != receive_id:
+				continue
+			var count := mini(remaining, maxi(item.max_stack - slot.amount, 0))
+			slot.add(count, incoming.take(count))
+			remaining -= count
+		for i in range(planned.size()):
+			if remaining == 0:
+				break
+			if planned[i] != null:
+				continue
+			var count := mini(remaining, item.max_stack)
+			planned[i] = InventorySlot.new(item, count, incoming.take(count))
+			remaining -= count
+		if remaining != 0:
+			return {}
+	return {"slots": planned, "outgoing_batches": outgoing}
+
+
+# Only commit a plan immediately after checking both sides of the exchange.
+func apply_exchange(plan: Dictionary) -> void:
+	slots.assign(plan["slots"])
+	_notify_inventory_changed()

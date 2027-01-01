@@ -187,7 +187,7 @@ func run_tests() -> void:
 	check(woodlot.get_remaining() == woodlot.get_daily_limit(), "Wood quota renews on next day while away")
 
 	var village_snapshot := SaveManager.capture_state(world)
-	check(village_snapshot["version"] == 12 and village_snapshot["location"] == FarmWorld.VILLAGE and village_snapshot["player_position"] == [465.5, 448.25], "Village saves map ID and local coordinates")
+	check(village_snapshot["version"] == 13 and village_snapshot["location"] == FarmWorld.VILLAGE and village_snapshot["player_position"] == [465.5, 448.25], "Village saves map ID and local coordinates")
 	if isolated:
 		await press_key(KEY_F5)
 		check(FileAccess.file_exists(test_path), "Real F5 in village saves")

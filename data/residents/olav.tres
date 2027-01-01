@@ -11,3 +11,11 @@ personality = "Fåmælt og arbeidsom"
 greeting = "God dag. Gode redskaper varer lenge om du tar vare på dem."
 clothing_color = Color(0.29, 0.39, 0.48, 1)
 hair_color = Color(0.22, 0.18, 0.14, 1)
+dialogue = {
+"work": "Jern og redskaper krever tid. Veden gjør at smia holder varmen.",
+"community": "Ord betyr lite uten handling. Gjør det du sier, så går det nok bra.",
+"winter": "Når frosten setter inn, er det vanskelig å holde smia varm.",
+"weather": "Regn gjør vedsankingen tung. Tørr ved er det beste jeg kan få."
+}
+starting_stock = {"wood": 30, "dried_carrot": 8}
+trade_offers = Array[Dictionary]([{"give": "potato", "cost": 3, "trusted_cost": 2, "receive": "wood", "amount": 3}, {"give": "wood", "cost": 3, "trusted_cost": 2, "receive": "dried_carrot", "amount": 1}])
