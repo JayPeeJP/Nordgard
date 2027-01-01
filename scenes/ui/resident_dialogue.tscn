@@ -104,7 +104,6 @@ toggle_mode = true
 text = "Hjelp"
 
 [node name="Equipment" type="Button" parent="Margin/Content/Tabs"]
-visible = false
 layout_mode = 2
 size_flags_horizontal = 3
 toggle_mode = true

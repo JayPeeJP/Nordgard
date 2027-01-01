@@ -330,8 +330,13 @@ func equipment_seller() -> String:
 
 
 func equipment_status(resident: Node, id: String) -> Dictionary:
-	if not _valid_resident(resident) or resident.profile.resident_id != equipment_seller():
-		return _failure("Utstyret bestilles hos landhandleren.")
+	if not _valid_resident(resident):
+		return _failure("Du er for langt unna.")
+	var seller := equipment_seller()
+	if seller.is_empty():
+		return _failure("Ingen i bygda kan ta imot bestillinger lenger.")
+	if resident.profile.resident_id != seller:
+		return _failure("Bestilles hos %s." % PROFILES[seller].display_name)
 	if not HouseEquipment.OFFERS.has(id):
 		return _failure("Ukjent utstyr.")
 	if HouseEquipment.has_equipment(id):

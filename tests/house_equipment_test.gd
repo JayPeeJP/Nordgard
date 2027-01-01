@@ -42,6 +42,48 @@ func visit(target: VillageResident) -> void:
 	world.restore_location(FarmWorld.VILLAGE, target.global_position - FarmWorld.VILLAGE_ORIGIN + Vector2(0, 25))
 
 
+func settle() -> void:
+	await get_tree().physics_frame
+	await get_tree().physics_frame
+	await get_tree().process_frame
+
+
+func press_interact() -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = KEY_E
+	event.keycode = KEY_E
+	event.pressed = true
+	Input.parse_input_event(event)
+	await get_tree().process_frame
+	event = InputEventKey.new()
+	event.physical_keycode = KEY_E
+	event.keycode = KEY_E
+	event.pressed = false
+	Input.parse_input_event(event)
+	await settle()
+
+
+func click_button(button: Button) -> void:
+	await settle()
+	var viewport := get_viewport()
+	var point := button.get_global_rect().get_center()
+	var motion := InputEventMouseMotion.new()
+	motion.position = point
+	motion.global_position = point
+	viewport.push_input(motion, true)
+	await get_tree().process_frame
+	for pressed in [true, false]:
+		var event := InputEventMouseButton.new()
+		event.position = point
+		event.global_position = point
+		event.button_index = MOUSE_BUTTON_LEFT
+		event.button_mask = MOUSE_BUTTON_MASK_LEFT if pressed else 0
+		event.pressed = pressed
+		viewport.push_input(event, true)
+		await get_tree().process_frame
+	await settle()
+
+
 func write_data(data: Dictionary) -> void:
 	var file := FileAccess.open(path, FileAccess.WRITE)
 	file.store_string(JSON.stringify(data))
@@ -74,10 +116,16 @@ func run_tests() -> void:
 	world.player.global_position = house.inside_spawn.global_position
 	check(house.toggle_door(), "Exit cabin")
 	visit(resident)
-	resident.interact()
-	check(panel.visible and panel.equipment_tab.visible, "Seller exposes equipment tab")
-	panel.equipment_tab.pressed.emit()
-	check(panel.choice_buttons.size() == 2 and panel.choice_buttons[0].disabled and not panel.choice_buttons[1].disabled, "Correct prices and affordable rack")
+	await settle()
+	await press_interact()
+	check(panel.visible and panel.equipment_tab.is_visible_in_tree(), "Actual E opens seller and equipment tab")
+	check("Byttehandel" in panel.speech.text, "Greeting explains where to buy")
+	await click_button(panel.trade_tab)
+	check(panel.page == ResidentDialogue.Page.TRADE and panel.choice_buttons.size() == 5, "Real trade tab click shows equipment and ordinary trade")
+	check(panel.choice_buttons[0].text.contains("Jordkjeller") and panel.choice_buttons[1].text.contains("Tørkestativ") and panel.choice_buttons[0].disabled and not panel.choice_buttons[1].disabled, "Both purchases first, with correct availability")
+	check(panel.scroll.get_global_rect().has_point(panel.choice_buttons[0].get_global_rect().get_center()) and panel.scroll.get_global_rect().has_point(panel.choice_buttons[1].get_global_rect().get_center()), "Both equipment options visible without scrolling")
+	await click_button(panel.equipment_tab)
+	check(panel.page == ResidentDialogue.Page.EQUIPMENT and panel.choice_buttons.size() == 2 and panel.choice_buttons[0].disabled and not panel.choice_buttons[1].disabled, "Real equipment tab click shows correct prices and affordable rack")
 	var wood := Inventory.get_amount("wood")
 	var seller_wood := VillageSocial.stock_amount("ingeborg", "wood")
 	check(not VillageSocial.buy_equipment(resident, HouseEquipment.CELLAR)["ok"] and Inventory.get_amount("wood") == wood, "Insufficient payment cannot unlock or spend")
@@ -87,8 +135,8 @@ func run_tests() -> void:
 	clock(8)
 	visit(resident)
 	panel.open_for(resident)
-	panel.equipment_tab.pressed.emit()
-	panel.choice_buttons[1].pressed.emit()
+	await click_button(panel.trade_tab)
+	await click_button(panel.choice_buttons[1])
 	check(HouseEquipment.has_equipment(HouseEquipment.RACK) and not HouseEquipment.has_equipment(HouseEquipment.CELLAR), "Buy only selected installation through UI")
 	check(Inventory.get_amount("wood") == wood - 16 and VillageSocial.stock_amount("ingeborg", "wood") == seller_wood + 16, "Exact payment credited to seller")
 	check(panel.choice_buttons[1].disabled and not VillageSocial.buy_equipment(resident, HouseEquipment.RACK)["ok"], "Duplicate purchase rejected")
@@ -102,10 +150,18 @@ func run_tests() -> void:
 	var olav := world.get_node("Village/Residents/Olav") as VillageResident
 	visit(olav)
 	check(not VillageSocial.buy_equipment(olav, HouseEquipment.CELLAR)["ok"], "Only active equipment seller accepts orders")
+	await settle()
+	await press_interact()
+	check(panel.resident == olav and panel.equipment_tab.is_visible_in_tree(), "Equipment tab visible with another resident")
+	await click_button(panel.equipment_tab)
+	check(panel.page == ResidentDialogue.Page.EQUIPMENT and panel.choice_buttons.size() == 2 and panel.choice_buttons[0].disabled and panel.choice_buttons[0].text.contains("Ingeborg"), "Other residents point to current seller")
 	resident = world.get_node("Village/Residents/Ingeborg")
 	visit(resident)
 	Inventory.add_item("wood", 30)
-	check(VillageSocial.buy_equipment(resident, HouseEquipment.CELLAR)["ok"], "Buy cellar after collecting wood")
+	panel.open_for(resident)
+	await click_button(panel.equipment_tab)
+	await click_button(panel.choice_buttons[0])
+	check(HouseEquipment.has_equipment(HouseEquipment.CELLAR), "Buy cellar through equipment tab after collecting wood")
 	check(cellar.visible and cellar.collision_layer == 4 and rack.visible, "Both installations now available")
 	world.restore_location(FarmWorld.FARM, house.outside_spawn.global_position)
 	check(house.toggle_door(), "Return to house")

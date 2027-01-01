@@ -46,7 +46,7 @@ Automated test: `godot --headless --path . res://tests/social_test.tscn`
 
 ## House installations
 
-Ingeborg's **Utstyr** tab allows one-time barter purchases in working hours:
+Ingeborg's **Byttehandel** and **Utstyr** tabs both offer one-time barter purchases in working hours. Other residents show the seller name in the Utstyr tab:
 24 wood for a cellar (120 food units) and 16 wood for a drying rack (10 units).
 Payment goes directly into the seller's finite wood stock, and the purchased
 installation appears at its fixed location in the farmhouse, not in the

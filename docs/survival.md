@@ -429,7 +429,7 @@ make survival failure consequential.
 
 A new farmhouse starts with a bed and wood stove, but no cellar or drying
 rack. Gather wood and visit the village landhandler during working hours.
-Choose **Utstyr** and exchange 24 wood for the cellar or 16 wood for the
+Choose **Byttehandel** or **Utstyr** and exchange 24 wood for the cellar or 16 wood for the
 drying rack. Installations are automatically installed at their existing
 house locations, do not occupy inventory space, and cannot be purchased
 again. Until installed, the objects are invisible and cannot be interacted

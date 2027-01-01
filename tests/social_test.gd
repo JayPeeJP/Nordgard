@@ -84,7 +84,7 @@ func run_tests() -> void:
 	await settle()
 	await key(KEY_E)
 	check(panel.visible and panel.resident == resident and panel.title_label.text.contains("Ingeborg"), "Actual E opens dialogue with resident identity")
-	check(panel.speech.text == resident.profile.greeting and panel.info_label.text.contains("25/100"), "Initial greeting and trust presented")
+	check(panel.speech.text.begins_with(resident.profile.greeting) and panel.info_label.text.contains("25/100"), "Initial greeting and trust presented")
 	panel.choice_buttons[0].pressed.emit()
 	check(panel.speech.text == resident.profile.dialogue["work"], "Work response uses profile")
 	Weather.current_weather = "Regn"
@@ -104,21 +104,21 @@ func run_tests() -> void:
 	var old_potatoes: InventorySlot = stock["potato"]
 	old_potatoes.food_batches = [{"amount": 16, "freshness": 17}]
 	panel.trade_tab.pressed.emit()
-	check(panel.page == ResidentDialogue.Page.TRADE and panel.choice_buttons.size() == 3 and panel.choice_buttons[0].text.contains("Gi 4"), "Trade tab shows resident-specific exchange")
+	check(panel.page == ResidentDialogue.Page.TRADE and panel.choice_buttons.size() == 5 and panel.choice_buttons[2].text.contains("Gi 4"), "Trade tab shows resident-specific exchange")
 	var wood := Inventory.get_amount("wood")
 	var potatoes := Inventory.get_amount("potato")
-	panel.choice_buttons[0].pressed.emit()
+	panel.choice_buttons[2].pressed.emit()
 	check(Inventory.get_amount("wood") == wood - 4 and Inventory.get_amount("potato") == potatoes + 2, "Real UI trade transfers full quantities")
 	check(VillageSocial.stock_amount(ID, "wood") == 28 and VillageSocial.stock_amount(ID, "potato") == 14, "Trade transfers goods into and out of finite NPC stock")
 	check(slot_for("potato").food_batches[0] == {"amount": 2, "freshness": 17}, "Purchased food keeps exact remaining freshness")
 	check(VillageSocial.trust(ID) == 28 and panel.status_label.text.contains("+1"), "First completed trade increases trust")
-	panel.choice_buttons[0].pressed.emit()
+	panel.choice_buttons[2].pressed.emit()
 	check(VillageSocial.trust(ID) == 28 and VillageSocial.stock_amount(ID, "potato") == 12, "Repeat trade permitted without repeated trust")
 	var carrot_slot := slot_for("carrot")
 	carrot_slot.food_batches = [{"amount": carrot_slot.amount, "freshness": 10}]
 	Inventory.select_slot(Inventory.slots.find(carrot_slot))
 	var carrots := Inventory.get_amount("carrot")
-	panel.choice_buttons[1].pressed.emit()
+	panel.choice_buttons[3].pressed.emit()
 	check(Inventory.get_amount("carrot") == carrots - 3 and (stock["carrot"] as InventorySlot).food_batches[0] == {"amount": 3, "freshness": 10}, "Sold food enters seller's stock with original freshness")
 
 	panel.gift_tab.pressed.emit()
@@ -183,7 +183,7 @@ func run_tests() -> void:
 	await key(KEY_E)
 	check(panel.visible, "Residents can converse at break")
 	panel.trade_tab.pressed.emit()
-	check(panel.choice_buttons[0].disabled and panel.choice_buttons[0].text.contains("arbeidstiden"), "Trade only during work hours")
+	check(panel.choice_buttons[2].disabled and panel.choice_buttons[2].text.contains("arbeidstiden"), "Trade only during work hours")
 	unchanged = snapshot()
 	check(not VillageSocial.trade(resident, 1)["ok"] and snapshot() == unchanged, "Service rejects trade outside work hours")
 	world.player.global_position += Vector2(200, 0)
