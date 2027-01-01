@@ -4,6 +4,7 @@ var map_location := FarmWorld.FARM
 
 @onready var resident_dialogue: ResidentDialogue = $ResidentDialogue
 @onready var village_overview: VillageOverview = $VillageOverview
+@onready var build_button: Button = $InventoryPanel/MarginContainer/VBoxContainer/BuildButton
 @onready var village_button: Button = $InventoryPanel/MarginContainer/VBoxContainer/VillageButton
 
 @onready var year_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/YearLabel
@@ -42,6 +43,7 @@ var map_location := FarmWorld.FARM
 
 func _ready() -> void:
 	village_button.pressed.connect(_open_village_overview)
+	build_button.pressed.connect(_open_build_menu)
 	VillageLife.life_changed.connect(_update_village_summary)
 	VillageSocial.resident_changed.connect(_update_village_summary)
 	_update_village_summary()
@@ -94,6 +96,7 @@ func update_map(map_id: String) -> void:
 
 
 func update_shelter(inside: bool) -> void:
+	build_button.visible = map_location == FarmWorld.FARM and not inside
 	if map_location == FarmWorld.VILLAGE:
 		location_label.text = "Sted: Bygda"
 	else:
@@ -271,9 +274,18 @@ func close_resident_dialogue() -> void:
 	resident_dialogue.close_panel()
 
 
+func _open_build_menu() -> void:
+	var farm := get_tree().current_scene
+	if is_instance_valid(farm) and farm.has_node("Construction"):
+		farm.get_node("Construction").toggle_menu()
+
+
 func _open_village_overview() -> void:
 	if SurvivalFailure.dead or PlayerRest.is_resting():
 		return
+	var farm := get_tree().current_scene
+	if is_instance_valid(farm) and farm.has_node("Construction"):
+		farm.get_node("Construction").cancel()
 	resident_dialogue.close_panel()
 	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel"]:
 		var other := get_node(panel_name)

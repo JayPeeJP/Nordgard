@@ -237,3 +237,48 @@ func drain() -> void:
 	soil_moisture = maxf(SAFE_MOISTURE, soil_moisture - DRAIN_AMOUNT)
 	PlayerRest.spend_energy(PlayerRest.DRAIN_COST)
 	print("Jorden ble drenert. Jordfuktighet: ", roundi(soil_moisture), "%")
+
+
+func capture_state() -> Dictionary:
+	var crop_data = null
+	if is_instance_valid(current_crop) and not current_crop.is_queued_for_deletion():
+		var crop := current_crop
+		crop_data = {
+			"item_id": crop.harvest_item_id,
+			"planted_day": crop.planted_day,
+			"last_processed_day": crop.last_processed_day,
+			"health": crop.crop_health,
+			"dry_stress_days": crop.dry_stress_days,
+			"wet_stress_days": crop.wet_stress_days,
+			"state": int(crop.state)
+		}
+	return {
+		"soil_state": int(soil_state),
+		"soil_moisture": soil_moisture,
+		"last_weather_day": last_weather_day,
+		"crop": crop_data
+	}
+
+
+func restore_state(data: Dictionary) -> void:
+	soil_state = int(data["soil_state"]) as FarmPlot.SoilState
+	soil_moisture = float(data["soil_moisture"])
+	# The saved day has already been processed. Refreshing HUD weather
+	# must not apply a second moisture or growth update.
+	last_weather_day = GameTime.total_day
+	update_visual()
+	var crop_data = data["crop"]
+	if crop_data == null:
+		return
+	var registry: Dictionary = CropManager.get_crop_data_by_item_id(crop_data["item_id"])
+	var scene := load(registry["scene_path"]) as PackedScene
+	var crop := scene.instantiate() as Crop
+	attach_crop(crop)
+	# Crop._ready sets today's planting date, so restore only after attach.
+	crop.planted_day = int(crop_data["planted_day"])
+	crop.last_processed_day = int(crop_data["last_processed_day"])
+	crop.crop_health = float(crop_data["health"])
+	crop.dry_stress_days = int(crop_data["dry_stress_days"])
+	crop.wet_stress_days = int(crop_data["wet_stress_days"])
+	crop.state = int(crop_data["state"]) as Crop.State
+	crop.update_visual()

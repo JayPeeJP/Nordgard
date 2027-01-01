@@ -100,3 +100,4 @@ func _apply_view() -> void:
 	hud.call("update_map", location)
 	hud.call("close_resident_dialogue")
 	hud.village_overview.close_panel()
+	$Construction.cancel()

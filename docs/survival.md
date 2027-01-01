@@ -435,3 +435,14 @@ house locations, do not occupy inventory space, and cannot be purchased
 again. Until installed, the objects are invisible and cannot be interacted
 with or used. Existing saves retain installations from the versions that
 originally introduced them. See [village-social.md](village-social.md).
+
+
+## Construction and crafting
+
+Use B or the HUD's Build / craft button while outdoors on the farm. Build a
+workbench from eight wood, interact with E nearby, and use the crafting recipe
+to convert wood to planks. With planks you can place fences, working gates and
+additional fields. The built fields follow the same tilling, planting, weather,
+growth, harvest and clearing mechanics as the starter fields. Build and craft
+actions use energy and paid materials; demolishing refunds only part of the
+cost. House installations remain village purchases. [Construction guide](construction.md).

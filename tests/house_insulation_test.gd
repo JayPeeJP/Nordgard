@@ -173,7 +173,7 @@ func run_tests() -> void:
 	var saved_house := HouseClimate.capture_state()
 	check(SaveManager.save_game(test_path), "Save quality and burning stove indoors")
 	var saved := SaveManager._read_data(test_path)
-	check(saved["version"] == SaveManager.SAVE_VERSION and saved["house"]["condition"] == 42.5 and saved["house"]["insulation"] == 81.5, "Version 15 serializes quality")
+	check(saved["version"] == SaveManager.SAVE_VERSION and saved["house"]["condition"] == 42.5 and saved["house"]["insulation"] == 81.5, "Version 16 serializes quality")
 	set_house(0.0, 0.0, 0.0, 0, true)
 	check(await SaveManager.load_game(test_path), "Load quality save")
 	farm = get_tree().current_scene as Node2D
@@ -198,7 +198,7 @@ func run_tests() -> void:
 		var missing := saved.duplicate(true)
 		missing["house"].erase(key)
 		write_json(missing)
-		check(not await SaveManager.load_game(test_path), "Reject missing version 15 " + key)
+		check(not await SaveManager.load_game(test_path), "Reject missing version 16 " + key)
 	var template := load(SaveManager.FARM_PATH).instantiate() as Node2D
 	var non_finite := saved.duplicate(true)
 	non_finite["house"]["condition"] = NAN

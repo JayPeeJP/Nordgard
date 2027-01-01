@@ -1,4 +1,4 @@
-# Save system (version 15)
+# Save system (version 16)
 
 ## Playing
 
@@ -33,6 +33,18 @@ a new farm from the death menu requires confirmation and leaves both existing
 save files unchanged until the player explicitly saves again.
 
 ## Scope and compatibility
+
+Version 16 persists construction in a `construction` array. Every entry
+has a unique 48-pixel grid coordinate, registered kind, orientation and gate
+open flag. Built farm plots also store the full existing soil/crop state,
+including stress and freshness-related growth state. Validation rejects
+duplicate or reserved cells, out-of-bounds sites, impossible rotations and gate
+states, malformed crops, and solid constructions overlapping the saved player.
+A version 15 save has no player-built structures; its explicit house equipment
+ownership is preserved exactly. Versions 1–14 follow their original migration
+rules. The placement preview and open build menu are session-only. A new game
+resets construction. See [construction.md](construction.md).
+
 
 Version 15 stores the two purchased house installations in
 `house_equipment` (boolean keys `cellar` and `drying_rack`).
@@ -79,14 +91,14 @@ restored or granted. The quota records the current total day and collected
 wood (0–8), or zero day/zero collected for an unused or expired quota. Invalid
 quota data is rejected before replacing the farm. The next day replenishes
 the allowance; the limit is four during storms and snowstorms.
-Versions 10–15 require living player health (> 0). Death is a session state,
+Versions 10–16 require living player health (> 0). Death is a session state,
 not a saved game. Versions 2–9 with zero health (allowed before death was
 implemented) load with 25 health and all other progress preserved; the next
 successful F5 upgrades the file and enforces the new rule.
 Version 9 stores energy and sleep/rest sessions. Version 8 stores the drying
 rack. Version 7 stores freshness and the food
 cellar. Version 6 introduced bounded stove heating, repeat tilling and paid
-house maintenance. Versions 1–14 still load.
+house maintenance. Versions 1–15 still load.
 Version 1 initializes health and satiety at 100% and body temperature at
 37.0 °C; version 2 preserves all existing vitals. Both start with an unheated
 house at the saved outdoor temperature and the player outside. If an old
@@ -99,7 +111,7 @@ and indoor/outdoor position. Versions 1–4 introduce the default house
 condition (75%) and insulation (60%); version 5 preserves existing quality.
 For older saves, normalize unrealistic previous stove overheating once: the
 restored indoor temperature is at most the greater of 30 °C and the saved
-outdoor temperature. Versions 6–15 keep legitimate high ambient temperatures.
+outdoor temperature. Versions 6–16 keep legitimate high ambient temperatures.
 Repaired/upgrade quality and spent wood are already stored in the house and
 inventory dictionaries; the open maintenance menu is not persistent.
 Versions 1–6 had no shelf-life history: existing food starts fresh and the
@@ -108,11 +120,10 @@ Version 7 preserves existing food freshness and cellar contents exactly, with
 the drying rack not yet installed. The drying menu is not persistent.
 Versions 1–8 start with 100 energy and no active rest session. All older
 fields are retained according to their original supported version.
-F5 upgrades the save to version 15 and keeps the previous valid file as a
+F5 upgrades the save to version 16 and keeps the previous valid file as a
 backup. Static plots and trees use their
 scene node names for identification; renaming plots or changing their number
-requires a save migration, or a new save. As the world expands, add persistent
-object IDs, additional scene registries and migrations. Future survival
+requires a save migration, or a new save. Player-built objects instead have their own stable grid identity and registry. Future survival
 systems must add their fields to the save data. The calendar and weather state
 are saved, but future random weather draws are not guaranteed to be identical.
 The real-time clock speed and T-key test-time mode are session settings, not
@@ -128,6 +139,7 @@ godot --headless --path . res://tests/smoke_test.tscn
 godot --headless --path . res://tests/save_system_test.tscn
 godot --headless --path . res://tests/house_test.tscn
 godot --headless --path . res://tests/house_equipment_test.tscn
+godot --headless --path . res://tests/construction_test.tscn
 godot --headless --path . res://tests/stove_test.tscn
 godot --headless --path . res://tests/house_insulation_test.tscn
 godot --headless --path . res://tests/gameplay_fixes_test.tscn

@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 15
+const SAVE_VERSION := 16
+const EQUIPMENT_SAVE_VERSION := 15
 const LIFE_SAVE_VERSION := 14
 const SOCIAL_SAVE_VERSION := 13
 const LOCATION_SAVE_VERSION := 12
@@ -224,24 +225,7 @@ func capture_state(farm: Node) -> Dictionary:
 		if child.is_queued_for_deletion():
 			continue
 		if child is FarmPlot:
-			var crop_data = null
-			var crop: Crop = child.current_crop
-			if is_instance_valid(crop) and not crop.is_queued_for_deletion():
-				crop_data = {
-					"item_id": crop.harvest_item_id,
-					"planted_day": crop.planted_day,
-					"last_processed_day": crop.last_processed_day,
-					"health": crop.crop_health,
-					"dry_stress_days": crop.dry_stress_days,
-					"wet_stress_days": crop.wet_stress_days,
-					"state": int(crop.state)
-				}
-			plots[String(child.name)] = {
-				"soil_state": int(child.soil_state),
-				"soil_moisture": child.soil_moisture,
-				"last_weather_day": child.last_weather_day,
-				"crop": crop_data
-			}
+			plots[String(child.name)] = child.capture_state()
 		elif child is FarmTree and child.health > 0:
 			trees[String(child.name)] = child.health
 		elif child is WorldItem and child.amount > 0 and child.item_data != null:
@@ -274,6 +258,7 @@ func capture_state(farm: Node) -> Dictionary:
 		},
 		"inventory": {"slots": slots, "selected_slot": Inventory.selected_slot_index},
 		"house_equipment": HouseEquipment.capture_state(),
+		"construction": farm.get_node("Construction").capture_state(),
 		"food_storage": FoodStorage.capture_state(),
 		"food_preservation": FoodPreservation.capture_state(),
 		"vitals": PlayerVitals.capture_state(),
@@ -297,7 +282,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == LIFE_SAVE_VERSION or version == SOCIAL_SAVE_VERSION or version == LOCATION_SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == EQUIPMENT_SAVE_VERSION or version == LIFE_SAVE_VERSION or version == SOCIAL_SAVE_VERSION or version == LOCATION_SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -547,7 +532,7 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 	if data["version"] >= PRESERVATION_SAVE_VERSION and not _valid_preservation(data.get("food_preservation")):
 		return false
 
-	if data["version"] >= SAVE_VERSION:
+	if data["version"] >= EQUIPMENT_SAVE_VERSION:
 		var equipment = data.get("house_equipment")
 		if not equipment is Dictionary or equipment.size() != HouseEquipment.OFFERS.size():
 			return false
@@ -575,29 +560,16 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 	for name in plots:
 		if not name in plot_names or not plots[name] is Dictionary:
 			return false
-		var plot: Dictionary = plots[name]
-		if not _integer(plot.get("soil_state"), 0, FarmPlot.SoilState.size() - 1) or not _number(plot.get("soil_moisture"), 0, 100) or not _integer(plot.get("last_weather_day"), 1, total):
+		if not _valid_plot(plots[name], total):
 			return false
-		if not plot.has("crop"):
-			return false
-		var crop = plot["crop"]
-		if crop != null:
-			if not crop is Dictionary or plot["soil_state"] != FarmPlot.SoilState.TILLED:
-				return false
-			if _item(crop.get("item_id")) == null or CropManager.get_crop_data_by_item_id(crop["item_id"]).is_empty():
-				return false
-			if not _integer(crop.get("planted_day"), 1, total) or not _integer(crop.get("last_processed_day"), int(crop["planted_day"]), total):
-				return false
-			if not _number(crop.get("health"), 0, 100) or not _integer(crop.get("state"), 0, Crop.State.size() - 1):
-				return false
-			if not _integer(crop.get("dry_stress_days"), 0, total) or not _integer(crop.get("wet_stress_days"), 0, total):
-				return false
 	for name in trees:
 		if not name in tree_names:
 			return false
 		var tree := template.get_node(NodePath(name)) as FarmTree
 		if not _integer(trees[name], 1, tree.health):
 			return false
+	if data["version"] >= SAVE_VERSION and not _valid_construction(data, template, total):
+		return false
 	var items: Array = data["world_items"]
 	if items.size() > 10000:
 		return false
@@ -606,6 +578,59 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			return false
 		if data["version"] >= FRESHNESS_SAVE_VERSION and not _valid_batches(item, _item(item["item_id"])):
 			return false
+	return true
+
+
+func _valid_plot(plot: Dictionary, total: int) -> bool:
+	if not _integer(plot.get("soil_state"), 0, FarmPlot.SoilState.size() - 1) or not _number(plot.get("soil_moisture"), 0, 100) or not _integer(plot.get("last_weather_day"), 1, total):
+		return false
+	if not plot.has("crop"):
+		return false
+	var crop = plot["crop"]
+	if crop != null:
+		if not crop is Dictionary or plot["soil_state"] != FarmPlot.SoilState.TILLED:
+			return false
+		if _item(crop.get("item_id")) == null or CropManager.get_crop_data_by_item_id(crop["item_id"]).is_empty():
+			return false
+		if not _integer(crop.get("planted_day"), 1, total) or not _integer(crop.get("last_processed_day"), int(crop["planted_day"]), total):
+			return false
+		if not _number(crop.get("health"), 0, 100) or not _integer(crop.get("state"), 0, Crop.State.size() - 1):
+			return false
+		if not _integer(crop.get("dry_stress_days"), 0, total) or not _integer(crop.get("wet_stress_days"), 0, total):
+			return false
+	return true
+
+
+func _valid_construction(data: Dictionary, template: Node, total: int) -> bool:
+	var entries = data.get("construction")
+	if not entries is Array or entries.size() > BuildCatalog.MAX_STRUCTURES:
+		return false
+	var reserved := BuildCatalog.reserved_rects(template, data["trees"].keys())
+	var cells := {}
+	for entry in entries:
+		if not entry is Dictionary or not entry.get("kind") is String or not BuildCatalog.RECIPES.has(entry["kind"]):
+			return false
+		var grid = entry.get("cell")
+		if not grid is Array or grid.size() != 2 or not _integer(grid[0], 0, 24) or not _integer(grid[1], 0, 13):
+			return false
+		var cell := Vector2i(int(grid[0]), int(grid[1]))
+		var kind: String = entry["kind"]
+		if cells.has(cell) or not BuildCatalog.site_allowed(cell, reserved):
+			return false
+		cells[cell] = true
+		if not entry.get("vertical") is bool or not entry.get("opened") is bool:
+			return false
+		if entry["vertical"] and not BuildCatalog.rotatable(kind) or entry["opened"] and kind != "gate":
+			return false
+		if kind == "plot":
+			if not entry.get("plot") is Dictionary or not _valid_plot(entry["plot"], total):
+				return false
+		elif entry.has("plot"):
+			return false
+		# A player can stand on an opened gate, but must never load inside a solid structure.
+		if data["location"] == FarmWorld.FARM and not data["house"]["player_inside"] and not entry["opened"]:
+			if BuildCatalog.collision_rect(kind, cell, entry["vertical"]).grow(-0.25).intersects(BuildCatalog.player_rect(_decode_position(data["player_position"]))):
+				return false
 	return true
 
 
@@ -637,7 +662,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	# Earlier saves already had these installations for free. Keep them,
 	# including empty installations, when migrating a pre-purchase save.
 	var equipment := {HouseEquipment.CELLAR: data["version"] >= FRESHNESS_SAVE_VERSION, HouseEquipment.RACK: data["version"] >= PRESERVATION_SAVE_VERSION}
-	HouseEquipment.restore_state(data["house_equipment"] if data["version"] >= SAVE_VERSION else equipment)
+	HouseEquipment.restore_state(data["house_equipment"] if data["version"] >= EQUIPMENT_SAVE_VERSION else equipment)
 	FoodStorage.restore_state(data["food_storage"] if data["version"] >= FRESHNESS_SAVE_VERSION else {})
 	FoodPreservation.restore_state(data["food_preservation"] if data["version"] >= PRESERVATION_SAVE_VERSION else {})
 	VillageSocial.restore_state(data["village_social"] if data["version"] >= SOCIAL_SAVE_VERSION else {})
@@ -688,7 +713,8 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 			farm.remove_child(child)
 			child.queue_free()
 		elif child is FarmPlot:
-			_restore_plot(child, data["plots"][String(child.name)])
+			child.restore_state(data["plots"][String(child.name)])
+	farm.get_node("Construction").restore_state(data["construction"] if data["version"] >= SAVE_VERSION else [])
 	farm.get_node("Woodlot").restore_state(data["woodlot"] if data["version"] >= WOODLOT_SAVE_VERSION else {})
 	var world_item_scene := load(WORLD_ITEM_PATH) as PackedScene
 	for item in data["world_items"]:
@@ -713,27 +739,3 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	# generate new weather, or advance the calendar.
 	GameTime.time_changed.emit(GameTime.day, GameTime.hour, GameTime.minute)
 	Weather.weather_changed.emit(Weather.current_weather, Weather.current_temperature)
-
-
-func _restore_plot(plot: FarmPlot, data: Dictionary) -> void:
-	plot.soil_state = int(data["soil_state"]) as FarmPlot.SoilState
-	plot.soil_moisture = float(data["soil_moisture"])
-	# The saved day has already been processed. Refreshing HUD weather
-	# must not apply a second moisture or growth update.
-	plot.last_weather_day = GameTime.total_day
-	plot.update_visual()
-	var crop_data = data["crop"]
-	if crop_data == null:
-		return
-	var registry: Dictionary = CropManager.get_crop_data_by_item_id(crop_data["item_id"])
-	var scene := load(registry["scene_path"]) as PackedScene
-	var crop := scene.instantiate() as Crop
-	plot.attach_crop(crop)
-	# Crop._ready sets today's planting date, so restore only after attach.
-	crop.planted_day = int(crop_data["planted_day"])
-	crop.last_processed_day = int(crop_data["last_processed_day"])
-	crop.crop_health = float(crop_data["health"])
-	crop.dry_stress_days = int(crop_data["dry_stress_days"])
-	crop.wet_stress_days = int(crop_data["wet_stress_days"])
-	crop.state = int(crop_data["state"]) as Crop.State
-	crop.update_visual()
