@@ -2,6 +2,7 @@ extends Control
 
 var map_location := FarmWorld.FARM
 
+@onready var chest_panel: ChestPanel = $ChestPanel
 @onready var livestock_panel: LivestockPanel = $LivestockPanel
 @onready var livestock_summary: Label = $InventoryPanel/MarginContainer/VBoxContainer/LivestockSummary
 @onready var resident_dialogue: ResidentDialogue = $ResidentDialogue
@@ -265,15 +266,31 @@ func update_reserves() -> void:
 	for slot: InventorySlot in FoodStorage.stored.values():
 		if slot.item.is_edible():
 			food_points += slot.amount * slot.item.satiety_restore
+	for chest in _chests():
+		for slot in chest.slots:
+			if slot != null and slot.item.is_edible():
+				food_points += slot.amount * slot.item.satiety_restore
 	var days := food_points / PlayerVitals.SATIETY_LOSS_PER_DAY
-	food_reserve_label.text = "Mat: ~%s d (før svinn)" % ("%.1f" % days).replace(".", ",")
+	food_reserve_label.text = "Mat totalt: ~%s d (før svinn)" % ("%.1f" % days).replace(".", ",")
 	food_reserve_label.modulate = Color(1.0, 0.76, 0.43) if days < 3.0 else Color.WHITE
 	update_wood_reserve()
 
 
+func _chests() -> Array[StorageChest]:
+	var farm := get_tree().current_scene
+	if is_instance_valid(farm) and farm.has_node("Construction"):
+		return farm.get_node("Construction").chests()
+	return []
+
+
 func update_wood_reserve() -> void:
-	var burn_minutes := Inventory.get_amount("wood") * HouseClimate.MINUTES_PER_WOOD + HouseClimate.fuel_minutes
-	wood_reserve_label.text = "Fyring: ~%s d" % ("%.1f" % (burn_minutes / 1440.0)).replace(".", ",")
+	var wood := Inventory.get_amount("wood")
+	for chest in _chests():
+		for slot in chest.slots:
+			if slot != null and slot.item.item_id == "wood":
+				wood += slot.amount
+	var burn_minutes := wood * HouseClimate.MINUTES_PER_WOOD + HouseClimate.fuel_minutes
+	wood_reserve_label.text = "Fyring totalt: ~%s d" % ("%.1f" % (burn_minutes / 1440.0)).replace(".", ",")
 
 
 
@@ -299,7 +316,7 @@ func _open_village_overview() -> void:
 	if is_instance_valid(farm) and farm.has_node("Construction"):
 		farm.get_node("Construction").cancel()
 	resident_dialogue.close_panel()
-	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "LivestockPanel"]:
+	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "LivestockPanel", "ChestPanel"]:
 		var other := get_node(panel_name)
 		if other.visible and other.has_method("close_panel"):
 			other.close_panel()

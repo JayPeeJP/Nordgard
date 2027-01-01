@@ -19,6 +19,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/ui/livestock_panel.tscn" id="10_livestock"]
 
+[ext_resource type="PackedScene" path="res://scenes/ui/chest_panel.tscn" id="11_chest"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health"]
 bg_color = Color(0.26, 0.65, 0.35, 1)
 corner_radius_top_left = 3
@@ -91,14 +93,14 @@ text = "Vinter om 84 d"
 [node name="FoodReserveLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
-tooltip_text = "Mat i hotbar og matlager. Anslag uten svinn, såpoteter eller metthetsoverskudd."
-text = "Mat: ~0,0 d (før svinn)"
+tooltip_text = "Mat i hurtiglinjen, kister og jordkjeller. Anslag uten svinn, såpoteter eller metthetsoverskudd."
+text = "Mat totalt: ~0,0 d (før svinn)"
 
 [node name="WoodReserveLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
-tooltip_text = "Ved i hotbar og ovnens gjenværende brenntid. Kontinuerlig fyring, uten ved til reparasjoner."
-text = "Fyring: ~0,0 d"
+tooltip_text = "Ved i hurtiglinjen, kister og ovnens gjenværende brenntid. Kontinuerlig fyring, uten ved til reparasjoner."
+text = "Fyring totalt: ~0,0 d"
 
 [node name="VillageButton" type="Button" parent="InventoryPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
@@ -297,6 +299,9 @@ layout_mode = 1
 layout_mode = 1
 
 [node name="LivestockPanel" parent="." instance=ExtResource("10_livestock")]
+layout_mode = 1
+
+[node name="ChestPanel" parent="." instance=ExtResource("11_chest")]
 layout_mode = 1
 
 [node name="DeathScreen" parent="." instance=ExtResource("6_death")]

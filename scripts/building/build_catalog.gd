@@ -10,6 +10,7 @@ const RECIPES := {
 	"fence": {"name": "Gjerde", "material": "plank", "cost": 2, "refund": 1, "description": "Sperrer for ferdsel. Kan roteres."},
 	"gate": {"name": "Grind", "material": "plank", "cost": 3, "refund": 1, "description": "Åpnes og lukkes med E. Kan roteres."},
 	"plot": {"name": "Dyrkingsfelt", "material": "plank", "cost": 3, "refund": 1, "description": "Utvider gården med et ekte dyrkingsfelt."},
+	"chest": {"name": "Lagerkiste", "material": "plank", "cost": 4, "refund": 2, "description": "16 lagerplasser. Åpne med E."},
 	"coop": {"name": "Hønsehus", "material": "plank", "cost": 6, "refund": 3, "description": "Plass til tre høner. Kjøp dyr i bygda."},
 	"barn": {"name": "Sauefjøs (2 × 2)", "material": "plank", "cost": 12, "refund": 6, "description": "Plass til to sauer. Krever fire sammenhengende ruter."}
 }
@@ -62,7 +63,7 @@ static func collision_size(kind: String, vertical: bool) -> Vector2:
 		return Vector2(42, 40)
 	if kind == "barn":
 		return Vector2(88, 88)
-	if kind == "workbench":
+	if kind in ["workbench", "chest"]:
 		return Vector2(40, 32)
 	if kind == "plot":
 		return Vector2(39, 38)

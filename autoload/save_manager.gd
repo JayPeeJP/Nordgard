@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 18
+const SAVE_VERSION := 19
+const STORAGE_SAVE_VERSION := 19
 const LIVESTOCK_SAVE_VERSION := 18
 const WILDERNESS_SAVE_VERSION := 17
 const CONSTRUCTION_SAVE_VERSION := 16
@@ -669,6 +670,20 @@ func _valid_livestock_pen(value: Variant, species: String, total: int) -> bool:
 	return true
 
 
+func _valid_chest(value: Variant) -> bool:
+	if not value is Array or value.size() != StorageChest.CAPACITY:
+		return false
+	for entry in value:
+		if entry == null:
+			continue
+		if not entry is Dictionary:
+			return false
+		var item := _item(entry.get("item_id"))
+		if item == null or not _integer(entry.get("amount"), 1, item.max_stack) or not _valid_batches(entry, item):
+			return false
+	return true
+
+
 func _valid_construction(data: Dictionary, template: Node, total: int) -> bool:
 	var entries = data.get("construction")
 	if not entries is Array or entries.size() > BuildCatalog.MAX_STRUCTURES:
@@ -703,6 +718,11 @@ func _valid_construction(data: Dictionary, template: Node, total: int) -> bool:
 			if data["version"] < LIVESTOCK_SAVE_VERSION or not _valid_livestock_pen(entry.get("livestock"), species, total):
 				return false
 		elif entry.has("livestock"):
+			return false
+		if kind == "chest":
+			if data["version"] < STORAGE_SAVE_VERSION or not _valid_chest(entry.get("storage")):
+				return false
+		elif entry.has("storage"):
 			return false
 		# A player can stand on an opened gate, but must never load inside a solid structure.
 		if data["location"] == FarmWorld.FARM and not data["house"]["player_inside"] and not entry["opened"]:

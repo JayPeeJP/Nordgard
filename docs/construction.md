@@ -74,3 +74,9 @@ cannot overlap it. Click any occupied tile when demolishing a barn.
 Buildings with live animals, stored feed or uncollected products cannot
 be demolished. Empty housing does not grant animals; orders are made
 in the village. See [livestock.md](livestock.md).
+
+## Storage chests (v19)
+
+Build a chest for 4 planks (2 returned on demolition). Each chest has 16
+independent item slots and can be opened with E. Only empty chests can be
+demolished. See [storage.md](storage.md).

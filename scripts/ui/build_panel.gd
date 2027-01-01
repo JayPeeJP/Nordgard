@@ -27,7 +27,7 @@ func configure(manager: Node) -> void:
 	construction = manager
 	for kind in BuildCatalog.RECIPES:
 		var button := Button.new()
-		button.custom_minimum_size.y = 40
+		button.custom_minimum_size.y = 34
 		button.alignment = HORIZONTAL_ALIGNMENT_LEFT
 		button.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		button.pressed.connect(construction.begin_placement.bind(kind))
