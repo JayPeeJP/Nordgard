@@ -1,6 +1,11 @@
 extends Node
 
 var items: Dictionary = {
+	"oats": preload("res://data/items/oats.tres"),
+	"hay": preload("res://data/items/hay.tres"),
+	"egg": preload("res://data/items/egg.tres"),
+	"wool": preload("res://data/items/wool.tres"),
+
 	"fishing_rod": preload("res://data/items/fishing_rod.tres"),
 	"hunting_gear": preload("res://data/items/hunting_gear.tres"),
 	"wild_berries": preload("res://data/items/wild_berries.tres"),

@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/oats_crop.gd" id="1"]
+
+[node name="OatsCrop" type="Node2D"]
+script = ExtResource("1")
+days_to_grow = 10
+max_harvest = 9
+harvest_window = 4
+crop_name = "Havre"
+harvest_item_id = "oats"

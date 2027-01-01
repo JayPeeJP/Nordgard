@@ -72,3 +72,11 @@ This covers actual input for travel, crafting, station interactions,
 cooking, eating, winter/weather rules, time/energy, full inventory,
 persistence, v16 migration, and new game reset. Verify the map layout
 and difficulty in the normal graphical editor on the target platform.
+
+## Slåttemarka (v18)
+
+The meadow offers up to two hay-gathering actions per day in clear or
+overcast summer/autumn weather above 5°C. Each takes 30 game minutes and
+3 energy, yielding 8 hay in summer or 6 in autumn. Rain and winter
+prevent harvest; the saved quota does not reset when weather changes.
+Hay is used in sheep barns. See [livestock.md](livestock.md).

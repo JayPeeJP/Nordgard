@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 17
+const SAVE_VERSION := 18
+const LIVESTOCK_SAVE_VERSION := 18
 const WILDERNESS_SAVE_VERSION := 17
 const CONSTRUCTION_SAVE_VERSION := 16
 const EQUIPMENT_SAVE_VERSION := 15
@@ -193,6 +194,7 @@ func start_new_game() -> bool:
 	Weather.reset_to_start()
 	farm.get_node("Woodlot").restore_state({})
 	farm.get_node("Wilderness").restore_state({})
+	farm.get_node("LivestockMarket").restore_state({})
 	Inventory.reset_to_start()
 	FoodStorage.restore_state({})
 	FoodPreservation.restore_state({})
@@ -271,6 +273,7 @@ func capture_state(farm: Node) -> Dictionary:
 		"trees": trees,
 		"woodlot": farm.get_node("Woodlot").capture_state(),
 		"wilderness": farm.get_node("Wilderness").capture_state(),
+		"livestock_market": farm.get_node("LivestockMarket").capture_state(),
 		"world_items": items,
 		"village_social": VillageSocial.capture_state(),
 		"village_life": VillageLife.capture_state()
@@ -286,7 +289,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == WILDERNESS_SAVE_VERSION or version == CONSTRUCTION_SAVE_VERSION or version == EQUIPMENT_SAVE_VERSION or version == LIFE_SAVE_VERSION or version == SOCIAL_SAVE_VERSION or version == LOCATION_SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == LIVESTOCK_SAVE_VERSION or version == WILDERNESS_SAVE_VERSION or version == CONSTRUCTION_SAVE_VERSION or version == EQUIPMENT_SAVE_VERSION or version == LIFE_SAVE_VERSION or version == SOCIAL_SAVE_VERSION or version == LOCATION_SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -380,11 +383,11 @@ func _valid_village_social(value: Variant, total_day: int) -> bool:
 			if not _integer(entry.get(field), 0, total_day):
 				return false
 		var stock = entry.get("stock")
-		if not stock is Dictionary or stock.size() > VillageSocial.GOODS.size():
+		if not stock is Dictionary or stock.size() > VillageSocial.STOCK_GOODS.size():
 			return false
 		for item_id in stock:
 			var slot = stock[item_id]
-			if item_id not in VillageSocial.GOODS or not slot is Dictionary or slot.get("item_id") != item_id or not _integer(slot.get("amount"), 1, VillageSocial.STOCK_LIMIT):
+			if item_id not in VillageSocial.STOCK_GOODS or not slot is Dictionary or slot.get("item_id") != item_id or not _integer(slot.get("amount"), 1, VillageSocial.STOCK_LIMIT):
 				return false
 			if not _valid_batches(slot, _item(item_id)):
 				return false
@@ -574,7 +577,9 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 			return false
 	if data["version"] >= CONSTRUCTION_SAVE_VERSION and not _valid_construction(data, template, total):
 		return false
-	if data["version"] >= WILDERNESS_SAVE_VERSION and not _valid_wilderness(data.get("wilderness"), total):
+	if data["version"] >= WILDERNESS_SAVE_VERSION and not _valid_wilderness(data.get("wilderness"), total, int(data["version"])):
+		return false
+	if data["version"] >= LIVESTOCK_SAVE_VERSION and not _valid_livestock_market(data.get("livestock_market"), total):
 		return false
 	var items: Array = data["world_items"]
 	if items.size() > 10000:
@@ -607,14 +612,59 @@ func _valid_plot(plot: Dictionary, total: int) -> bool:
 	return true
 
 
-func _valid_wilderness(value: Variant, total: int) -> bool:
-	if not value is Dictionary or value.size() != WildSite.SITES.size():
+func _valid_wilderness(value: Variant, total: int, version: int) -> bool:
+	var ids := WildSite.SITES.keys() if version >= LIVESTOCK_SAVE_VERSION else ["berries", "fish", "hunt"]
+	if not value is Dictionary or value.size() != ids.size():
 		return false
-	for id in WildSite.SITES:
+	for id in ids:
 		var entry = value.get(id)
 		if not entry is Dictionary or not _integer(entry.get("day"), 0, total) or not _integer(entry.get("used"), 0, WildSite.SITES[id]["max_attempts"]):
 			return false
 		if int(entry["day"]) not in [0, total] or (int(entry["day"]) == 0) != (int(entry["used"]) == 0):
+			return false
+	return true
+
+
+func _valid_livestock_market(value: Variant, total: int) -> bool:
+	if not value is Dictionary or not _integer(value.get("day"), 0, total) or not value.get("used") is Dictionary:
+		return false
+	var usage: Dictionary = value["used"]
+	if int(value["day"]) not in [0, total] or (int(value["day"]) == 0) != usage.is_empty():
+		return false
+	for id in usage:
+		if not LivestockCatalog.MARKET_OFFERS.has(id) or not _integer(usage[id], 1, LivestockCatalog.MARKET_OFFERS[id]["limit"]):
+			return false
+	return true
+
+
+func _valid_livestock_pen(value: Variant, species: String, total: int) -> bool:
+	if not value is Dictionary:
+		return false
+	var settings: Dictionary = LivestockCatalog.SPECIES[species]
+	var animals = value.get("animals")
+	if not animals is Array or animals.size() > int(settings["capacity"]):
+		return false
+	if not _integer(value.get("next_id"), 1, LivestockCatalog.MAX_ID + 1) or not _integer(value.get("deaths"), 0, LivestockCatalog.MAX_ID):
+		return false
+	if int(value["next_id"]) != animals.size() + int(value["deaths"]) + 1:
+		return false
+	if not _integer(value.get("feed"), 0, settings["feed_capacity"]) or not _integer(value.get("water"), 0, LivestockCatalog.water_capacity(species)) or not value.get("insulated") is bool or not _integer(value.get("last_day"), total, total):
+		return false
+	var ids := {}
+	for animal in animals:
+		if not animal is Dictionary or not _integer(animal.get("id"), 1, int(value["next_id"]) - 1):
+			return false
+		var id := int(animal["id"])
+		if ids.has(id) or not _integer(animal.get("health"), 1, 100) or not _integer(animal.get("satiety"), 0, 100) or not _integer(animal.get("hydration"), 0, 100) or not _integer(animal.get("progress"), 0, int(settings["production_goal"]) - 1):
+			return false
+		ids[id] = true
+	if not value.has("products"):
+		return false
+	var products = value["products"]
+	if products != null:
+		if not products is Dictionary or products.get("item_id") != settings["product"] or not _integer(products.get("amount"), 1, settings["product_capacity"]):
+			return false
+		if not _valid_batches(products, _item(products["item_id"])):
 			return false
 	return true
 
@@ -633,9 +683,12 @@ func _valid_construction(data: Dictionary, template: Node, total: int) -> bool:
 			return false
 		var cell := Vector2i(int(grid[0]), int(grid[1]))
 		var kind: String = entry["kind"]
-		if cells.has(cell) or not BuildCatalog.site_allowed(cell, reserved):
+		if not BuildCatalog.site_allowed(cell, reserved, kind):
 			return false
-		cells[cell] = true
+		for occupied in BuildCatalog.occupied_cells(kind, cell):
+			if cells.has(occupied):
+				return false
+			cells[occupied] = true
 		if not entry.get("vertical") is bool or not entry.get("opened") is bool:
 			return false
 		if entry["vertical"] and not BuildCatalog.rotatable(kind) or entry["opened"] and kind != "gate":
@@ -644,6 +697,12 @@ func _valid_construction(data: Dictionary, template: Node, total: int) -> bool:
 			if not entry.get("plot") is Dictionary or not _valid_plot(entry["plot"], total):
 				return false
 		elif entry.has("plot"):
+			return false
+		var species := LivestockCatalog.species_for_building(kind)
+		if not species.is_empty():
+			if data["version"] < LIVESTOCK_SAVE_VERSION or not _valid_livestock_pen(entry.get("livestock"), species, total):
+				return false
+		elif entry.has("livestock"):
 			return false
 		# A player can stand on an opened gate, but must never load inside a solid structure.
 		if data["location"] == FarmWorld.FARM and not data["house"]["player_inside"] and not entry["opened"]:
@@ -735,6 +794,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	farm.get_node("Construction").restore_state(data["construction"] if data["version"] >= CONSTRUCTION_SAVE_VERSION else [])
 	farm.get_node("Woodlot").restore_state(data["woodlot"] if data["version"] >= WOODLOT_SAVE_VERSION else {})
 	farm.get_node("Wilderness").restore_state(data["wilderness"] if data["version"] >= WILDERNESS_SAVE_VERSION else {})
+	farm.get_node("LivestockMarket").restore_state(data["livestock_market"] if data["version"] >= LIVESTOCK_SAVE_VERSION else {})
 	var world_item_scene := load(WORLD_ITEM_PATH) as PackedScene
 	for item in data["world_items"]:
 		var world_item := world_item_scene.instantiate() as WorldItem

@@ -7,6 +7,7 @@ const TRUSTED := 50
 const MAX_TRUST := 100
 const STOCK_LIMIT := 200 # per item
 const GOODS := ["wood", "potato", "carrot", "dried_potato", "dried_carrot"]
+const STOCK_GOODS := GOODS + ["wool"]
 const DAY_FIELDS := ["last_choice_day", "last_gift_day", "last_trade_day"]
 const PROFILES := {
 	"ingeborg": preload("res://data/residents/ingeborg.tres"),
@@ -366,3 +367,12 @@ func buy_equipment(resident: Node, id: String) -> Dictionary:
 	Inventory.apply_exchange(plan)
 	resident_changed.emit(seller)
 	return {"ok": true, "reason": "%s er montert hjemme på gården." % HouseEquipment.OFFERS[id]["name"]}
+
+# The livestock order service checks stock and payment before committing.
+# Keep received wool and wood in the existing village stock ledger.
+func record_livestock_trade(id: String, give_id: String, cost: int, receive_wood: int = 0) -> void:
+	if receive_wood > 0:
+		take_stock(id, "wood", receive_wood)
+	_add_stock(id, give_id, cost, [])
+	_award(id, "last_trade_day", 1)
+	resident_changed.emit(id)

@@ -5,6 +5,8 @@ const PLOT_SCENE := preload("res://scenes/objects/farm_plot.tscn")
 const DROP_SCENE := preload("res://scenes/objects/world_item.tscn")
 const REMOVE := "remove"
 
+signal livestock_changed
+
 var world: Node2D
 var panel: BuildPanel
 var structures: Dictionary = {} # Vector2i -> StaticBody2D; cell identity persists
@@ -50,7 +52,7 @@ func open_menu() -> void:
 		return
 	cancel()
 	var hud: Node = world.hud
-	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "ResidentDialogue", "VillageOverview"]:
+	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "ResidentDialogue", "VillageOverview", "LivestockPanel"]:
 		var other := hud.get_node(panel_name)
 		if other.visible:
 			other.close_panel()
@@ -137,7 +139,12 @@ func _draw() -> void:
 		return
 	var result := removal_status(preview_cell) if selection == REMOVE else placement_status(selection, preview_cell, vertical)
 	var tint := Color(0.25, 0.9, 0.35, 0.38) if result["ok"] else Color(0.95, 0.2, 0.2, 0.38)
-	var rect := BuildCatalog.cell_rect(preview_cell)
+	var rect := BuildCatalog.footprint(selection, preview_cell)
+	if selection == REMOVE:
+		var anchor := anchor_at(preview_cell)
+		var body: StaticBody2D = structures.get(anchor)
+		if body != null:
+			rect = BuildCatalog.footprint("plot" if body is FarmPlot else body.kind, anchor)
 	draw_rect(rect, tint)
 	draw_rect(rect, Color(tint, 1.0), false, 2.0)
 	if selection != REMOVE:
@@ -156,21 +163,53 @@ func _live_tree_names() -> Array:
 	return names
 
 
+# The registry stores anchor cells only; every occupied tile is reserved.
+func anchor_at(cell: Vector2i) -> Vector2i:
+	if structures.has(cell):
+		return cell
+	for anchor: Vector2i in structures:
+		var body: StaticBody2D = structures[anchor]
+		if body is LivestockPen and cell in BuildCatalog.occupied_cells(body.kind, anchor):
+			return anchor
+	return cell
+
+
+func first_available_pen(species: String) -> LivestockPen:
+	var cells: Array = structures.keys()
+	cells.sort_custom(func(a: Vector2i, b: Vector2i) -> bool: return a.y < b.y or (a.y == b.y and a.x < b.x))
+	for cell in cells:
+		var body: StaticBody2D = structures[cell]
+		if body is LivestockPen and body.species_id() == species and body.has_room():
+			return body
+	return null
+
+
+func pens() -> Array[LivestockPen]:
+	var result: Array[LivestockPen] = []
+	for body in structures.values():
+		if body is LivestockPen:
+			result.append(body)
+	return result
+
+
 func placement_status(kind: String, cell: Vector2i, rotated: bool = false) -> Dictionary:
 	if not can_act():
 		return _result(false, "Du må være ute på gården.")
 	if not BuildCatalog.RECIPES.has(kind) or (rotated and not BuildCatalog.rotatable(kind)):
 		return _result(false, "Ukjent konstruksjon.")
-	if not BuildCatalog.site_allowed(cell, BuildCatalog.reserved_rects(world, _live_tree_names())):
+	if not BuildCatalog.site_allowed(cell, BuildCatalog.reserved_rects(world, _live_tree_names()), kind):
 		return _result(false, "Plassen er sperret eller utenfor gården.")
-	if structures.has(cell) or structures.size() >= BuildCatalog.MAX_STRUCTURES:
-		return _result(false, "Plassen er opptatt.")
-	if not player_near(BuildCatalog.center(cell)):
+	if structures.size() >= BuildCatalog.MAX_STRUCTURES:
+		return _result(false, "Gården har nådd byggegrensen.")
+	for occupied in BuildCatalog.occupied_cells(kind, cell):
+		if structures.has(anchor_at(occupied)):
+			return _result(false, "Plassen er opptatt.")
+	if not player_near(BuildCatalog.structure_center(kind, cell)):
 		return _result(false, "Gå nærmere byggeplassen.")
-	if BuildCatalog.cell_rect(cell).intersects(BuildCatalog.player_rect(world.player.global_position)):
+	if BuildCatalog.footprint(kind, cell).intersects(BuildCatalog.player_rect(world.player.global_position)):
 		return _result(false, "Du står for nær byggeplassen.")
 	for child in world.get_children():
-		if child is WorldItem and not child.is_queued_for_deletion() and BuildCatalog.cell_rect(cell).grow(12).has_point(child.global_position):
+		if child is WorldItem and not child.is_queued_for_deletion() and BuildCatalog.footprint(kind, cell).grow(12).has_point(child.global_position):
 			return _result(false, "Plukk opp varen på bakken først.")
 	var recipe: Dictionary = BuildCatalog.RECIPES[kind]
 	if not Inventory.has_item(recipe["material"], recipe["cost"]):
@@ -197,6 +236,11 @@ func _spawn(kind: String, cell: Vector2i, rotated: bool, opened: bool) -> Static
 	if kind == "plot":
 		body = PLOT_SCENE.instantiate() as FarmPlot
 		body.position = BuildCatalog.center(cell)
+	elif kind in ["coop", "barn"]:
+		var pen := LivestockPen.new()
+		pen.configure(kind, cell, rotated, opened, self)
+		pen.changed.connect(livestock_changed.emit)
+		body = pen
 	else:
 		var piece := BuildPiece.new()
 		piece.configure(kind, cell, rotated, opened, self)
@@ -204,17 +248,22 @@ func _spawn(kind: String, cell: Vector2i, rotated: bool, opened: bool) -> Static
 	body.name = "Build_%d_%d" % [cell.x, cell.y]
 	structures[cell] = body
 	add_child(body)
+	if body is LivestockPen:
+		livestock_changed.emit()
 	return body
 
 
 func removal_status(cell: Vector2i) -> Dictionary:
-	if not can_act() or not player_near(BuildCatalog.center(cell)):
-		return _result(false, "Gå nærmere på gården.")
+	cell = anchor_at(cell)
 	var body: StaticBody2D = structures.get(cell)
+	if not can_act() or not player_near(body.position if body != null else BuildCatalog.center(cell)):
+		return _result(false, "Gå nærmere på gården.")
 	if body == null:
 		return _result(false, "Du kan bare rive egne bygg.")
 	if body is FarmPlot and is_instance_valid(body.current_crop):
 		return _result(false, "Høst eller fjern avlingen først.")
+	if body is LivestockPen and not body.can_demolish():
+		return _result(false, "Huset må være tomt for dyr, fôr og produkter.")
 	if PlayerRest.energy < BuildCatalog.REMOVE_ENERGY:
 		return _result(false, "Du er for sliten til å rive.")
 	return _result(true, "Riv og få tilbake noen materialer.")
@@ -224,12 +273,15 @@ func remove_at(cell: Vector2i) -> Dictionary:
 	var status := removal_status(cell)
 	if not status["ok"]:
 		return status
+	cell = anchor_at(cell)
 	var body: StaticBody2D = structures[cell]
 	var kind: String = "plot" if body is FarmPlot else body.kind
 	var recipe: Dictionary = BuildCatalog.RECIPES[kind]
 	structures.erase(cell)
 	remove_child(body)
 	body.queue_free()
+	if body is LivestockPen:
+		livestock_changed.emit()
 	var overflow := Inventory.add_item(recipe["material"], recipe["refund"])
 	if overflow > 0:
 		var drop := DROP_SCENE.instantiate() as WorldItem
@@ -305,6 +357,8 @@ func capture_state() -> Array:
 		else:
 			entry["vertical"] = body.vertical
 			entry["opened"] = body.opened
+			if body is LivestockPen:
+				entry["livestock"] = body.capture_livestock()
 		result.append(entry)
 	return result
 
@@ -321,3 +375,6 @@ func restore_state(entries: Array) -> void:
 		var body := _spawn(entry["kind"], cell, entry["vertical"], entry["opened"])
 		if body is FarmPlot:
 			body.restore_state(entry["plot"])
+		elif body is LivestockPen:
+			body.restore_livestock(entry["livestock"])
+	livestock_changed.emit()

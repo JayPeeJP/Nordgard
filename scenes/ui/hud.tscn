@@ -17,6 +17,8 @@
 
 [ext_resource type="PackedScene" path="res://scenes/ui/build_panel.tscn" id="9_build"]
 
+[ext_resource type="PackedScene" path="res://scenes/ui/livestock_panel.tscn" id="10_livestock"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_health"]
 bg_color = Color(0.26, 0.65, 0.35, 1)
 corner_radius_top_left = 3
@@ -108,6 +110,12 @@ text = "Bygda: 3/3"
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 text = "Bygg / håndverk (B)"
+
+[node name="LivestockSummary" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Dyr: 0"
 
 [node name="TitleLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer" unique_id=1300849104]
 layout_mode = 2
@@ -286,6 +294,9 @@ layout_mode = 1
 layout_mode = 1
 
 [node name="BuildPanel" parent="." instance=ExtResource("9_build")]
+layout_mode = 1
+
+[node name="LivestockPanel" parent="." instance=ExtResource("10_livestock")]
 layout_mode = 1
 
 [node name="DeathScreen" parent="." instance=ExtResource("6_death")]

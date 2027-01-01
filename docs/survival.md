@@ -456,3 +456,13 @@ are limited by the weather, season, energy, carrying capacity and daily
 quotas. Each successful trip advances game time. Fish and game must
 be cooked on a burning stove or prepared on the purchased drying rack
 before eating; berries can be eaten directly. See [wilderness.md](wilderness.md).
+
+## Livestock and winter preparation
+
+Build a hen house or 2 × 2 sheep barn, order animals through the
+landhandler's **Dyr og fôr** tab, and grow oats or gather hay.
+Individual animal health, feed, water, cold protection and product
+progress are saved. Insulating and stocking housing before winter
+makes caring for the animals possible through the full season.
+Uncollected eggs spoil, wool can be bartered, and neglect can cause
+animal deaths. [Livestock guide](livestock.md).
