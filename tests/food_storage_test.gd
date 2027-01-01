@@ -173,7 +173,7 @@ func run_tests() -> void:
 	check(not is_instance_valid(expiring), "Expired ground object removed")
 	# Verify save restores exact independent lot ages and cellar contents.
 	var snapshot := SaveManager.capture_state(farm)
-	check(SaveManager.save_game(test_path), "Save writes version 15")
+	check(SaveManager.save_game(test_path), "Save writes version 16")
 	check(snapshot["version"] == SaveManager.SAVE_VERSION and snapshot["food_storage"].has("carrot"), "Save includes cellar")
 	GameTime.advance_minute()
 	FoodStorage.withdraw("carrot", 5)

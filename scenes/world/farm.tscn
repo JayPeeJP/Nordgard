@@ -15,6 +15,8 @@
 [ext_resource type="PackedScene" path="res://scenes/world/village.tscn" id="11_village"]
 [ext_resource type="PackedScene" path="res://scenes/objects/travel_gate.tscn" id="12_gate"]
 
+[ext_resource type="Script" path="res://scripts/building/farm_construction.gd" id="13_build"]
+
 [node name="Farm" type="Node2D" unique_id=2005990462]
 script = ExtResource("10_world")
 metadata/_edit_vertical_guides_ = [576.0]
@@ -119,3 +121,6 @@ position = Vector2(617, 432)
 
 [node name="Village" parent="." instance=ExtResource("11_village")]
 position = Vector2(4096, 0)
+
+[node name="Construction" type="Node2D" parent="."]
+script = ExtResource("13_build")

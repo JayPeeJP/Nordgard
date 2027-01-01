@@ -36,7 +36,7 @@ both sides unchanged, including food age and trust. No food or wood is dropped
 on the ground during trade. No passive trades happen while the player is away.
 
 ## Persistence / next steps
-The save format is now v15, with v13 retaining the same social ledger and v14 introducing villager life.
+The save format is now v16, with v13 retaining the same social ledger and v14 introducing villager life.
 The stock is shared with the living-village system, including help requests
 and death. See [living-village.md](living-village.md). The present dialogue
 is topic-based, not a full scripted quest tree.

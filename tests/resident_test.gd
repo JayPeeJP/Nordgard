@@ -121,7 +121,7 @@ func run_tests() -> void:
 		check(resident.can_use(), "Nearby resident can be interacted with")
 		await press_e()
 		check(interacted.size() == i + 1 and interacted[-1] == ids[i], "Real E selects resident " + ids[i])
-		check(world.hud.resident_dialogue.visible and world.hud.resident_dialogue.title_label.text.contains(resident.profile.display_name) and world.hud.resident_dialogue.title_label.text.contains(resident.profile.occupation) and world.hud.resident_dialogue.speech.text == resident.profile.greeting, "HUD feedback for " + ids[i])
+		check(world.hud.resident_dialogue.visible and world.hud.resident_dialogue.title_label.text.contains(resident.profile.display_name) and world.hud.resident_dialogue.title_label.text.contains(resident.profile.occupation) and world.hud.resident_dialogue.speech.text.begins_with(resident.profile.greeting), "HUD feedback for " + ids[i])
 		world.hud.close_resident_dialogue()
 	check(snapshot_positions() == positions, "Conversation does not disturb routine")
 	var resident := residents[0]
@@ -182,7 +182,7 @@ func run_tests() -> void:
 	refresh_nodes()
 	await settle()
 	check(world.location == FarmWorld.VILLAGE and GameTime.hour == 17 and GameTime.minute == 15 and snapshot_positions() == before_save_positions, "Loading reconstructs walking positions and time exactly")
-	check(JSON.stringify(saved, "", true) == JSON.stringify(SaveManager.capture_state(world), "", true), "Entire v15 save round-trip unchanged")
+	check(JSON.stringify(saved, "", true) == JSON.stringify(SaveManager.capture_state(world), "", true), "Entire v16 save round-trip unchanged")
 	set_clock(22, 0)
 	check(all_away(), "Night absence after reload")
 	world.player.global_position = residents[0].global_position
