@@ -6,7 +6,8 @@
 size = Vector2(44, 30)
 
 [node name="FoodStorageStation" type="StaticBody2D"]
-collision_layer = 4
+visible = false
+collision_layer = 0
 collision_mask = 0
 script = ExtResource("1")
 

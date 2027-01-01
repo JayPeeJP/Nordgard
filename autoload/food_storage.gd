@@ -20,6 +20,8 @@ func get_total() -> int:
 
 
 func deposit_selected(quantity: int) -> int:
+	if not HouseEquipment.has_equipment(HouseEquipment.CELLAR):
+		return 0
 	var source := Inventory.get_selected_slot()
 	if source == null or not source.item.is_perishable():
 		return 0
@@ -39,6 +41,8 @@ func deposit_selected(quantity: int) -> int:
 
 
 func withdraw(item_id: String, quantity: int) -> int:
+	if not HouseEquipment.has_equipment(HouseEquipment.CELLAR):
+		return 0
 	var source: InventorySlot = stored.get(item_id)
 	if source == null:
 		return 0

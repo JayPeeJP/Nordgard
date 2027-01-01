@@ -12,7 +12,7 @@ greeting = "God dag! Det er godt å se et nytt ansikt i bygda."
 clothing_color = Color(0.44, 0.24, 0.17, 1)
 hair_color = Color(0.34, 0.21, 0.10, 1)
 dialogue = {
-"work": "Jeg holder rede på det bygda har å bytte bort. Ingen klarer seg alene.",
+"work": "Jeg holder rede på det bygda har å bytte bort. Ingen klarer seg alene. Trenger du jordkjeller eller tørkestativ, kan du bestille det hos meg.",
 "community": "Folk er forsiktige med fremmede, men det går seg til når man blir kjent.",
 "winter": "Om vinteren må vi spare på alt. Tørket mat og tørr ved er gull verdt.",
 "weather": "Været avgjør hva folk kommer hit for å få tak i."

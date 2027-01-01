@@ -36,9 +36,19 @@ both sides unchanged, including food age and trust. No food or wood is dropped
 on the ground during trade. No passive trades happen while the player is away.
 
 ## Persistence / next steps
-The save format is now v14, with v13 retaining the same social ledger.
+The save format is now v15, with v13 retaining the same social ledger and v14 introducing villager life.
 The stock is shared with the living-village system, including help requests
 and death. See [living-village.md](living-village.md). The present dialogue
 is topic-based, not a full scripted quest tree.
 
 Automated test: `godot --headless --path . res://tests/social_test.tscn`
+
+
+## House installations
+
+Ingeborg's **Utstyr** tab allows one-time barter purchases in working hours:
+24 wood for a cellar (120 food units) and 16 wood for a drying rack (10 units).
+Payment goes directly into the seller's finite wood stock, and the purchased
+installation appears at its fixed location in the farmhouse, not in the
+hotbar. If her resident dies, Olav or Sigrid (in that order, if alive) can
+take over equipment orders. The prices are initial balance values.

@@ -1,12 +1,13 @@
 class_name ResidentDialogue
 extends PanelContainer
 
-enum Page { TALK, TRADE, GIFT, HELP }
+enum Page { TALK, TRADE, GIFT, HELP, EQUIPMENT }
 
 @onready var title_label: Label = $Margin/Content/Header/Name
 @onready var close_button: Button = $Margin/Content/Header/Close
 @onready var info_label: Label = $Margin/Content/Info
 @onready var life_label: Label = $Margin/Content/Life
+@onready var equipment_tab: Button = $Margin/Content/Tabs/Equipment
 @onready var help_tab: Button = $Margin/Content/Tabs/Help
 @onready var speech: Label = $Margin/Content/Speech
 @onready var talk_tab: Button = $Margin/Content/Tabs/Talk
@@ -31,6 +32,8 @@ func _ready() -> void:
 	trade_tab.pressed.connect(_set_page.bind(Page.TRADE))
 	gift_tab.pressed.connect(_set_page.bind(Page.GIFT))
 	help_tab.pressed.connect(_set_page.bind(Page.HELP))
+	equipment_tab.pressed.connect(_set_page.bind(Page.EQUIPMENT))
+	HouseEquipment.equipment_changed.connect(_refresh)
 	VillageLife.life_changed.connect(_resident_changed)
 	Inventory.inventory_changed.connect(_refresh)
 	VillageSocial.resident_changed.connect(_resident_changed)
@@ -46,6 +49,7 @@ func open_for(target: Node) -> void:
 	set_process(true)
 	_last_day = GameTime.total_day
 	_last_activity = int(resident.activity)
+	equipment_tab.visible = resident.profile.resident_id == VillageSocial.equipment_seller()
 	title_label.text = resident.profile.display_name + " – " + resident.profile.occupation
 	speech.text = VillageSocial.greeting(resident.profile.resident_id)
 	_set_page(Page.TALK)
@@ -108,6 +112,9 @@ func _set_page(next: Page) -> void:
 				_add_choice("", _accept_help.bind(kind))
 			for item_id in VillageSocial.GOODS:
 				_add_choice("", _deliver_help.bind(item_id))
+		Page.EQUIPMENT:
+			for id in HouseEquipment.OFFERS:
+				_add_choice("", _buy_equipment.bind(id))
 	scroll.scroll_vertical = 0
 	_refresh()
 
@@ -133,6 +140,8 @@ func _refresh() -> void:
 	trade_tab.button_pressed = page == Page.TRADE
 	gift_tab.button_pressed = page == Page.GIFT
 	help_tab.button_pressed = page == Page.HELP
+	equipment_tab.button_pressed = page == Page.EQUIPMENT
+	equipment_tab.visible = id == VillageSocial.equipment_seller()
 	life_label.text = VillageLife.status_text(id)
 	match page:
 		Page.TALK:
@@ -182,6 +191,17 @@ func _refresh() -> void:
 					button.text += " – " + status["reason"]
 				button.disabled = not status["ok"]
 
+		Page.EQUIPMENT:
+			var index := 0
+			for equipment_id in HouseEquipment.OFFERS:
+				var offer: Dictionary = HouseEquipment.OFFERS[equipment_id]
+				var status := VillageSocial.equipment_status(resident, equipment_id)
+				var button := choice_buttons[index]
+				button.text = "%s – %d ved (du har %d)\n%s" % [offer["name"], offer["cost"], Inventory.get_amount("wood"), offer["description"]]
+				if not status["ok"]:
+					button.text += "\n" + status["reason"]
+				button.disabled = not status["ok"]
+				index += 1
 
 
 func _ask(topic: String) -> void:
@@ -227,7 +247,7 @@ func _gift(item_id: String) -> void:
 
 
 func _resident_changed(id: String) -> void:
-	if is_instance_valid(resident) and resident.profile.resident_id == id:
+	if is_instance_valid(resident) and (resident.profile.resident_id == id or equipment_tab.visible != (resident.profile.resident_id == VillageSocial.equipment_seller())):
 		_refresh()
 
 
@@ -261,5 +281,14 @@ func _deliver_help(item_id: String) -> void:
 		close_panel()
 		return
 	var result := VillageLife.deliver(resident, item_id)
+	status_label.text = result["reason"]
+	_refresh()
+
+
+func _buy_equipment(id: String) -> void:
+	if not _can_use():
+		close_panel()
+		return
+	var result := VillageSocial.buy_equipment(resident, id)
 	status_label.text = result["reason"]
 	_refresh()

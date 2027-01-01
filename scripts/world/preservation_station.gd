@@ -8,6 +8,8 @@ const REACH := 58.0
 
 
 func _ready() -> void:
+	HouseEquipment.equipment_changed.connect(_update_presence)
+	_update_presence()
 	FoodPreservation.rack_changed.connect(_update_visual)
 	_update_visual()
 
@@ -18,8 +20,13 @@ func _update_visual() -> void:
 	ready_visual.visible = FoodPreservation.is_ready()
 
 
+func _update_presence() -> void:
+	visible = HouseEquipment.has_equipment(HouseEquipment.RACK)
+	collision_layer = 4 if visible else 0
+
+
 func can_use() -> bool:
-	if SurvivalFailure.dead:
+	if not HouseEquipment.has_equipment(HouseEquipment.RACK) or SurvivalFailure.dead:
 		return false
 	if not is_inside_tree() or house == null or not HouseClimate.player_inside:
 		return false

@@ -66,6 +66,8 @@ func click_button(button: Button) -> void:
 
 
 func run_tests() -> void:
+	# This feature test starts with previously purchased installations.
+	HouseEquipment.restore_state({HouseEquipment.CELLAR: true, HouseEquipment.RACK: true})
 	var farm := load(SaveManager.FARM_PATH).instantiate() as Node2D
 	get_tree().root.add_child(farm)
 	get_tree().current_scene = farm
@@ -257,7 +259,7 @@ func run_tests() -> void:
 	var migrated := SaveManager.capture_state(farm)
 	check(FoodPreservation.contents == null and FoodPreservation.heated_minutes == 0, "Legacy rack starts empty")
 	check(JSON.stringify(migrated["inventory"], "", true) == JSON.stringify(legacy["inventory"], "", true) and JSON.stringify(migrated["food_storage"], "", true) == JSON.stringify(legacy["food_storage"], "", true), "Version 7 preserves exact previous freshness")
-	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == 14 and SaveManager._read_data(test_path + ".bak")["version"] == 7, "Upgrade preserves v7 backup")
+	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == SaveManager.SAVE_VERSION and SaveManager._read_data(test_path + ".bak")["version"] == 7, "Upgrade preserves v7 backup")
 	finish()
 
 

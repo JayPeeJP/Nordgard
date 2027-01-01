@@ -214,7 +214,7 @@ func run_tests() -> void:
 	check(PlayerVitals.capture_state() == PlayerVitals.default_state(), "Legacy save starts with full vitals")
 	check(GameTime.total_day == 13 and Inventory.get_amount("carrot") == 18 and farm.get_node("FarmPlot").current_crop != null, "Legacy farm progress preserved")
 	check(SaveManager.save_game(test_path), "Saving legacy game upgrades format")
-	check(SaveManager._read_data(test_path)["version"] == 14 and SaveManager._read_data(test_path)["vitals"] is Dictionary and SaveManager._read_data(test_path)["house"] is Dictionary, "Upgraded save contains vitals and house")
+	check(SaveManager._read_data(test_path)["version"] == SaveManager.SAVE_VERSION and SaveManager._read_data(test_path)["vitals"] is Dictionary and SaveManager._read_data(test_path)["house"] is Dictionary, "Upgraded save contains vitals and house")
 	check(SaveManager._read_data(test_path + ".bak")["version"] == 1, "Legacy file retained as backup")
 	check(HouseClimate.fuel_minutes == 0, "Version 1 starts with an empty stove")
 	check(HouseClimate.house_condition == HouseClimate.START_CONDITION and HouseClimate.insulation == HouseClimate.START_INSULATION, "Version 1 receives starting house quality")
@@ -249,6 +249,7 @@ func restart_write(farm: Node2D) -> void:
 		check(false, "Restart writer requires an empty, isolated user-data directory")
 		finish()
 		return
+	HouseEquipment.install(HouseEquipment.CELLAR)
 	PlayerVitals.restore_state({"health": 70.0, "satiety": 30.0, "body_temperature": 36.0})
 	var house := farm.get_node("House") as FarmHouse
 	var player := farm.get_node("Player") as CharacterBody2D
@@ -288,6 +289,7 @@ func restart_read() -> void:
 	var plot := farm.get_node("FarmPlot") as FarmPlot
 	var house := farm.get_node("House") as FarmHouse
 	check(farm.get_node("Player").global_position.is_equal_approx(house.inside_spawn.global_position + Vector2(-30, -15)), "F9 restores player inside in a fresh process")
+	check(HouseEquipment.has_equipment(HouseEquipment.CELLAR) and not HouseEquipment.has_equipment(HouseEquipment.RACK), "Ownership persists across process restart")
 	check(HouseClimate.player_inside and HouseClimate.indoor_temperature == 9.5 and house.interior.visible, "House state persists across process restart")
 	check(HouseClimate.fuel_minutes == 337 and house.get_node("Interior/Stove/FireGlow").visible, "Burning stove state persists across process restart")
 	check(HouseClimate.house_condition == 42.5 and HouseClimate.insulation == 81.5, "House quality persists across process restart")

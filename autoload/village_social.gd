@@ -318,3 +318,46 @@ func oldest_food(id: String, eligible: Array = GOODS) -> String:
 			freshness = remaining
 			oldest = item_id
 	return oldest
+
+
+# The landhandler sells installation services rather than inventory items.
+# If she dies, the next living resident takes over these essential orders.
+func equipment_seller() -> String:
+	for id in ["ingeborg", "olav", "sigrid"]:
+		if VillageLife.is_alive(id):
+			return id
+	return ""
+
+
+func equipment_status(resident: Node, id: String) -> Dictionary:
+	if not _valid_resident(resident) or resident.profile.resident_id != equipment_seller():
+		return _failure("Utstyret bestilles hos landhandleren.")
+	if not HouseEquipment.OFFERS.has(id):
+		return _failure("Ukjent utstyr.")
+	if HouseEquipment.has_equipment(id):
+		return _failure("Allerede montert hjemme.")
+	if resident.activity != VillageResident.Activity.WORK:
+		return _failure("Bestill i arbeidstiden.")
+	var cost: int = HouseEquipment.OFFERS[id]["cost"]
+	if not Inventory.has_item("wood", cost):
+		return _failure("Du har ikke nok ved.")
+	if stock_amount(resident.profile.resident_id, "wood") + cost > STOCK_LIMIT:
+		return _failure("Vedlageret mitt er fullt. Kom tilbake senere.")
+	return {"ok": true, "reason": ""}
+
+
+func buy_equipment(resident: Node, id: String) -> Dictionary:
+	var result := equipment_status(resident, id)
+	if not result["ok"]:
+		return result
+	var cost: int = HouseEquipment.OFFERS[id]["cost"]
+	var plan := Inventory.plan_exchange("wood", cost)
+	if plan.is_empty():
+		return _failure("Du har ikke nok ved.")
+	var seller: String = resident.profile.resident_id
+	_add_stock(seller, "wood", cost, [])
+	_award(seller, "last_trade_day", 1)
+	HouseEquipment.install(id)
+	Inventory.apply_exchange(plan)
+	resident_changed.emit(seller)
+	return {"ok": true, "reason": "%s er montert hjemme på gården." % HouseEquipment.OFFERS[id]["name"]}
