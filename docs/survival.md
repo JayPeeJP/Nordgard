@@ -446,3 +446,13 @@ additional fields. The built fields follow the same tilling, planting, weather,
 growth, harvest and clearing mechanics as the starter fields. Build and craft
 actions use energy and paid materials; demolishing refunds only part of the
 cost. House installations remain village purchases. [Construction guide](construction.md).
+
+## Wilderness food
+
+Travel through the sign beside the farm's woodlot to the separate
+wilderness map. Harvest berries in summer/autumn, catch fish with a
+crafted fishing rod, or gather game with crafted hunting gear. Opportunities
+are limited by the weather, season, energy, carrying capacity and daily
+quotas. Each successful trip advances game time. Fish and game must
+be cooked on a burning stove or prepared on the purchased drying rack
+before eating; berries can be eaten directly. See [wilderness.md](wilderness.md).

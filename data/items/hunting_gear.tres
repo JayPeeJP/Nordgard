@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ItemData" format=3]
+
+[ext_resource type="Script" path="res://scripts/items/item_data.gd" id="1"]
+[ext_resource type="Texture2D" path="res://assets/items/icons/hunting_gear.png" id="2"]
+
+[resource]
+script = ExtResource("1")
+item_id = "hunting_gear"
+display_name = "Jaktutstyr"
+max_stack = 1
+icon = ExtResource("2")
+item_type = 2
+tool_type = 6
+satiety_restore = 0.0
+shelf_life_days = 0
+preserved = false

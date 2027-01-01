@@ -2,7 +2,9 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 16
+const SAVE_VERSION := 17
+const WILDERNESS_SAVE_VERSION := 17
+const CONSTRUCTION_SAVE_VERSION := 16
 const EQUIPMENT_SAVE_VERSION := 15
 const LIFE_SAVE_VERSION := 14
 const SOCIAL_SAVE_VERSION := 13
@@ -190,6 +192,7 @@ func start_new_game() -> bool:
 			child.last_weather_day = GameTime.total_day
 	Weather.reset_to_start()
 	farm.get_node("Woodlot").restore_state({})
+	farm.get_node("Wilderness").restore_state({})
 	Inventory.reset_to_start()
 	FoodStorage.restore_state({})
 	FoodPreservation.restore_state({})
@@ -267,6 +270,7 @@ func capture_state(farm: Node) -> Dictionary:
 		"plots": plots,
 		"trees": trees,
 		"woodlot": farm.get_node("Woodlot").capture_state(),
+		"wilderness": farm.get_node("Wilderness").capture_state(),
 		"world_items": items,
 		"village_social": VillageSocial.capture_state(),
 		"village_life": VillageLife.capture_state()
@@ -282,7 +286,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == EQUIPMENT_SAVE_VERSION or version == LIFE_SAVE_VERSION or version == SOCIAL_SAVE_VERSION or version == LOCATION_SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == WILDERNESS_SAVE_VERSION or version == CONSTRUCTION_SAVE_VERSION or version == EQUIPMENT_SAVE_VERSION or version == LIFE_SAVE_VERSION or version == SOCIAL_SAVE_VERSION or version == LOCATION_SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -431,7 +435,7 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 	if not data.get("world_items") is Array:
 		return false
 	var location = data.get("location") if data["version"] >= LOCATION_SAVE_VERSION else FarmWorld.FARM
-	if not FarmWorld.valid_location(location):
+	if not FarmWorld.valid_location(location) or (location == FarmWorld.WILDERNESS and data["version"] < WILDERNESS_SAVE_VERSION):
 		return false
 	if data["version"] >= LOCATION_SAVE_VERSION and not FarmWorld.valid_local_position(_decode_position(data["player_position"])):
 		return false
@@ -568,7 +572,9 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 		var tree := template.get_node(NodePath(name)) as FarmTree
 		if not _integer(trees[name], 1, tree.health):
 			return false
-	if data["version"] >= SAVE_VERSION and not _valid_construction(data, template, total):
+	if data["version"] >= CONSTRUCTION_SAVE_VERSION and not _valid_construction(data, template, total):
+		return false
+	if data["version"] >= WILDERNESS_SAVE_VERSION and not _valid_wilderness(data.get("wilderness"), total):
 		return false
 	var items: Array = data["world_items"]
 	if items.size() > 10000:
@@ -597,6 +603,18 @@ func _valid_plot(plot: Dictionary, total: int) -> bool:
 		if not _number(crop.get("health"), 0, 100) or not _integer(crop.get("state"), 0, Crop.State.size() - 1):
 			return false
 		if not _integer(crop.get("dry_stress_days"), 0, total) or not _integer(crop.get("wet_stress_days"), 0, total):
+			return false
+	return true
+
+
+func _valid_wilderness(value: Variant, total: int) -> bool:
+	if not value is Dictionary or value.size() != WildSite.SITES.size():
+		return false
+	for id in WildSite.SITES:
+		var entry = value.get(id)
+		if not entry is Dictionary or not _integer(entry.get("day"), 0, total) or not _integer(entry.get("used"), 0, WildSite.SITES[id]["max_attempts"]):
+			return false
+		if int(entry["day"]) not in [0, total] or (int(entry["day"]) == 0) != (int(entry["used"]) == 0):
 			return false
 	return true
 
@@ -714,8 +732,9 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 			child.queue_free()
 		elif child is FarmPlot:
 			child.restore_state(data["plots"][String(child.name)])
-	farm.get_node("Construction").restore_state(data["construction"] if data["version"] >= SAVE_VERSION else [])
+	farm.get_node("Construction").restore_state(data["construction"] if data["version"] >= CONSTRUCTION_SAVE_VERSION else [])
 	farm.get_node("Woodlot").restore_state(data["woodlot"] if data["version"] >= WOODLOT_SAVE_VERSION else {})
+	farm.get_node("Wilderness").restore_state(data["wilderness"] if data["version"] >= WILDERNESS_SAVE_VERSION else {})
 	var world_item_scene := load(WORLD_ITEM_PATH) as PackedScene
 	for item in data["world_items"]:
 		var world_item := world_item_scene.instantiate() as WorldItem

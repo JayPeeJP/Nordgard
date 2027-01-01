@@ -1,0 +1,133 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/world/wilderness_map.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/world/wilderness_terrain.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/world/wild_site.gd" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/objects/travel_gate.tscn" id="4"]
+[ext_resource type="Texture2D" path="res://assets/items/icons/wild_berries.png" id="5"]
+[ext_resource type="Texture2D" path="res://assets/items/icons/raw_fish.png" id="6"]
+[ext_resource type="Texture2D" path="res://assets/items/icons/raw_game.png" id="7"]
+
+[sub_resource type="RectangleShape2D" id="SiteShape"]
+size = Vector2(44, 24)
+
+[node name="Wilderness" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Terrain" type="Node2D" parent="."]
+z_index = -10
+script = ExtResource("2")
+
+[node name="FarmGate" parent="." instance=ExtResource("4")]
+position = Vector2(281, 330)
+points_left = true
+
+[node name="TravelLabel" type="Label" parent="FarmGate"]
+offset_left = -90.0
+offset_right = 90.0
+offset_top = 23.0
+offset_bottom = 47.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.90, 0.74, 1)
+theme_override_colors/font_outline_color = Color(0.09, 0.08, 0.05, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 15
+text = "E: Til gården"
+horizontal_alignment = 1
+
+[node name="Arrival" type="Marker2D" parent="."]
+position = Vector2(350, 330)
+
+[node name="Berries" type="StaticBody2D" parent="."]
+position = Vector2(465, 455)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("3")
+site_id = "berries"
+
+[node name="Icon" type="Sprite2D" parent="Berries"]
+position = Vector2(0, -12)
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("5")
+texture_filter = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Berries"]
+shape = SubResource("SiteShape")
+
+[node name="Status" type="Label" parent="Berries"]
+offset_left = -133.0
+offset_right = 133.0
+offset_top = 24.0
+offset_bottom = 88.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.9, 0.77, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.04, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Fish" type="StaticBody2D" parent="."]
+position = Vector2(760, 365)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("3")
+site_id = "fish"
+
+[node name="Icon" type="Sprite2D" parent="Fish"]
+position = Vector2(0, -12)
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("6")
+texture_filter = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Fish"]
+shape = SubResource("SiteShape")
+
+[node name="Status" type="Label" parent="Fish"]
+offset_left = -133.0
+offset_right = 133.0
+offset_top = 24.0
+offset_bottom = 88.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.9, 0.77, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.04, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Hunt" type="StaticBody2D" parent="."]
+position = Vector2(580, 220)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("3")
+site_id = "hunt"
+
+[node name="Icon" type="Sprite2D" parent="Hunt"]
+position = Vector2(0, -12)
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("7")
+texture_filter = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Hunt"]
+shape = SubResource("SiteShape")
+
+[node name="Status" type="Label" parent="Hunt"]
+offset_left = -133.0
+offset_right = 133.0
+offset_top = 24.0
+offset_bottom = 88.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.95, 0.9, 0.77, 1)
+theme_override_colors/font_outline_color = Color(0.07, 0.06, 0.04, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 15
+horizontal_alignment = 1
+autowrap_mode = 2
+
+[node name="Lake" type="StaticBody2D" parent="."]
+collision_layer = 1
+collision_mask = 0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="Lake"]
+polygon = PackedVector2Array(655, 145, 885, 117, 1034, 215, 1000, 365, 870, 396, 735, 340, 660, 245)

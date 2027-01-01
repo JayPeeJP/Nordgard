@@ -17,6 +17,8 @@
 
 [ext_resource type="Script" path="res://scripts/building/farm_construction.gd" id="13_build"]
 
+[ext_resource type="PackedScene" path="res://scenes/world/wilderness.tscn" id="14_wild"]
+
 [node name="Farm" type="Node2D" unique_id=2005990462]
 script = ExtResource("10_world")
 metadata/_edit_vertical_guides_ = [576.0]
@@ -124,3 +126,25 @@ position = Vector2(4096, 0)
 
 [node name="Construction" type="Node2D" parent="."]
 script = ExtResource("13_build")
+
+[node name="WildernessGate" parent="." instance=ExtResource("12_gate")]
+position = Vector2(365, 367)
+
+[node name="TravelLabel" type="Label" parent="WildernessGate"]
+offset_left = -68.0
+offset_right = 68.0
+offset_top = -57.0
+offset_bottom = -33.0
+mouse_filter = 2
+theme_override_colors/font_color = Color(0.98, 0.90, 0.74, 1)
+theme_override_colors/font_outline_color = Color(0.09, 0.08, 0.05, 1)
+theme_override_constants/outline_size = 5
+theme_override_font_sizes/font_size = 15
+text = "E: Til utmarka"
+horizontal_alignment = 1
+
+[node name="WildernessReturn" type="Marker2D" parent="."]
+position = Vector2(252, 343)
+
+[node name="Wilderness" parent="." instance=ExtResource("14_wild")]
+position = Vector2(8192, 0)

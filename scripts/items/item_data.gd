@@ -13,7 +13,9 @@ enum ToolType {
 	AXE,
 	HOE,
 	WATERING_CAN,
-	SHOVEL
+	SHOVEL,
+	FISHING_ROD,
+	HUNTING_GEAR
 }
 
 @export var item_id: String = ""

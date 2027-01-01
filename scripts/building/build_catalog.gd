@@ -15,6 +15,11 @@ const PLANK_WOOD_COST := 2
 const PLANK_OUTPUT := 2
 const BUILD_ENERGY := 2.0
 const CRAFT_ENERGY := 1.0
+const CRAFT_RECIPES := {
+	"plank": {"material": "wood", "cost": PLANK_WOOD_COST, "amount": PLANK_OUTPUT},
+	"fishing_rod": {"material": "wood", "cost": 3, "amount": 1},
+	"hunting_gear": {"material": "plank", "cost": 3, "amount": 1}
+}
 const REMOVE_ENERGY := 1.0
 const ZONE := Rect2(18, 18, 1116, 574)
 

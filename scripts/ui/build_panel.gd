@@ -3,6 +3,7 @@ extends Control
 
 @onready var menu: PanelContainer = $Menu
 @onready var choices: VBoxContainer = $Menu/Margin/Content/Choices
+@onready var recipe_selection: OptionButton = $Menu/Margin/Content/Recipe
 @onready var craft: Button = $Menu/Margin/Content/Craft
 @onready var status: Label = $Menu/Margin/Content/Status
 @onready var close_button: Button = $Menu/Margin/Content/Close
@@ -38,6 +39,11 @@ func configure(manager: Node) -> void:
 	choices.add_child(remove)
 	close_button.pressed.connect(construction.cancel)
 	cancel_button.pressed.connect(construction.cancel)
+	for id in BuildCatalog.CRAFT_RECIPES:
+		recipe_selection.add_item(ItemDatabase.get_item(id).display_name)
+		recipe_selection.set_item_metadata(recipe_selection.item_count - 1, id)
+	recipe_selection.select(0)
+	recipe_selection.item_selected.connect(func(_index: int) -> void: refresh_menu())
 	craft.pressed.connect(_craft)
 
 
@@ -45,6 +51,7 @@ func open_menu() -> void:
 	placement.hide()
 	menu.show()
 	status.text = ""
+	recipe_selection.select(0)
 	refresh_menu()
 
 
@@ -70,13 +77,15 @@ func refresh_menu() -> void:
 		var button: Button = build_buttons[kind]
 		button.text = "%s – %d %s (du har %d)" % [recipe["name"], recipe["cost"], material.display_name.to_lower(), Inventory.get_amount(material.item_id)]
 		button.tooltip_text = recipe["description"]
-	var availability: Dictionary = construction.craft_status()
-	craft.text = "Lag %d planker av %d ved\n%s" % [BuildCatalog.PLANK_OUTPUT, BuildCatalog.PLANK_WOOD_COST, availability["reason"]]
+	var item_id: String = recipe_selection.get_selected_metadata()
+	var recipe: Dictionary = BuildCatalog.CRAFT_RECIPES[item_id]
+	var availability: Dictionary = construction.craft_status(item_id)
+	craft.text = "Lag %d %s av %d %s\n%s" % [recipe["amount"], "planker" if item_id == "plank" else ItemDatabase.get_item(item_id).display_name.to_lower(), recipe["cost"], "planker" if recipe["material"] == "plank" else ItemDatabase.get_item(recipe["material"]).display_name.to_lower(), availability["reason"]]
 	craft.disabled = not availability["ok"]
 
 
 func _craft() -> void:
-	var result: Dictionary = construction.craft_planks()
+	var result: Dictionary = construction.craft_item(recipe_selection.get_selected_metadata())
 	report(result["reason"], result["ok"])
 	refresh_menu()
 

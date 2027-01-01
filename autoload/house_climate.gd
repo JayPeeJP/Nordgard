@@ -12,6 +12,8 @@ signal maintenance_action(message: String, success: bool)
 # All values are per in-game minute, independent of real-time speed.
 const MIN_TEMPERATURE := -100.0
 const MAX_TEMPERATURE := 100.0
+const COOKING_MINUTES := 15
+const COOKING_RECIPES := {"raw_fish": "cooked_fish", "raw_game": "cooked_game"}
 const MINUTES_PER_WOOD := 240
 const MAX_FUEL_MINUTES := 4 * MINUTES_PER_WOOD
 const STOVE_HEAT_PER_MINUTE := 0.15
@@ -227,6 +229,30 @@ func add_selected_wood() -> bool:
 	fuel_minutes += MINUTES_PER_WOOD
 	stove_changed.emit(fuel_minutes)
 	return _report_stove_action("La inn 1 ved." if already_burning else "Tente vedovnen.", true)
+
+
+# Called by the stove only after its indoor proximity checks.
+func cook_selected_food() -> bool:
+	if not player_inside or SurvivalFailure.dead or PlayerRest.is_resting():
+		return false
+	var slot := Inventory.get_selected_slot()
+	if slot == null or not COOKING_RECIPES.has(slot.item.item_id):
+		return false
+	if fuel_minutes < COOKING_MINUTES:
+		return _report_stove_action("Trenger minst %d minutter fyring for tilberedning." % COOKING_MINUTES, false)
+	var output := ItemDatabase.get_item(COOKING_RECIPES[slot.item.item_id])
+	var source := slot.peek_batches(1)
+	# Cooking does not magically make old food fresh again.
+	var freshness := maxi(1, floori(float(source[0]["freshness"]) * output.full_freshness() / slot.item.full_freshness()))
+	var plan := Inventory.plan_exchange(slot.item.item_id, 1, output.item_id, 1, [{"amount": 1, "freshness": freshness}])
+	if plan.is_empty():
+		return _report_stove_action("Ikke plass til ferdig mat.", false)
+	Inventory.apply_exchange(plan)
+	for i in range(COOKING_MINUTES):
+		if SurvivalFailure.dead:
+			break
+		GameTime.advance_minute()
+	return _report_stove_action("Tilberedte 1 %s." % output.display_name.to_lower(), true)
 
 
 func _report_stove_action(message: String, success: bool) -> bool:
