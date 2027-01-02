@@ -8,10 +8,11 @@ eksisterende spritefilene, inkludert spillerfiguren, beholdes.
 
 - Gård, bygd og utmark bruker redigerbare TileMapLayer-scener og
   gjenbrukbare originale 32 × 32-pikslers TileSets med fire sesongatlas.
-  Stier, vann og åker har automatiske terrengoverganger. Sesongskiftet
-  bytter bare TileSet, aldri de malte cellekoordinatene. Alle terrenglag
-  er visuelle; objektkollisjoner og innsjøens eksisterende kollisjon
-  beholdes. Se [TileSets og kartredigering](tilesets.md).
+  Stier, vann, åker, brostein og planker har automatiske terrengoverganger;
+  tørrmur og tregjerde har sammenkoblede ender, hjørner og kollisjon. Sesongskiftet
+  bytter bare TileSet, aldri de malte cellekoordinatene. Structures-laget gir nye fysiske barrierer i bygda;
+  andre terrenglag er visuelle. Objektkollisjoner og innsjøens
+  eksisterende kollisjon beholdes. Se [TileSets og kartredigering](tilesets.md).
 - De eksisterende løvtrærne får høsttoner, vårlys og bare grener med
   snø om vinteren. Vedskog, trær og bygda bruker samme visuelle system.
 - Spillerfiguren bruker de eksisterende fire spritesheet-rutene
@@ -37,13 +38,13 @@ eksisterende spritefilene, inkludert spillerfiguren, beholdes.
 
 ## Avgrensing
 
-Kollisjoner, byggesoner, plassering av hus, mappegrenser, NPC-rutiner,
+Eksisterende objektkollisjoner, byggesoner, plassering av hus, mappegrenser, NPC-rutiner,
 fysiske reisetider, ovns- og værberegninger og lagringsformat er
 uendret. Nye lyskilder er visuelle, ikke nye varmekilder. Grafikken er
 tegnet i de eksisterende faste kartkoordinatene og innfører ikke en
 ny kamerazoom eller større kart.
 
-De fire nye PNG-atlasene er originale og ligger i repoet. Ingen
+De åtte PNG-atlasene er originale og ligger i repoet. Ingen
 tredjepartspakker kreves for å spille eller redigere kart i Godot.
 Sesonggrafikken oppdateres også etter lastet kalender. Nedbør
 animeres bare når den er aktiv.

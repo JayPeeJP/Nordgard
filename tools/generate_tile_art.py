@@ -1,6 +1,6 @@
 """Create Nordgard's original, grid-aligned 32 px seasonal pixel-art atlases.
 
-Requires Pillow. Generates only the four PNGs; no existing maps or sprites
+Requires Pillow. Generates the ground and construction atlases; no existing maps or sprites
 are edited. Atlas coordinate contract is shared with generate_tilemaps.gd.
 """
 from pathlib import Path
@@ -190,6 +190,98 @@ def decoration(p, i):
     return im
 
 
+
+def surface(p, kind, index, mask):
+    """Paintable cobblestones and horizontal planks. Same masks in each season."""
+    masks = terrain_mask(mask, 3, 4)
+    snow = p["snow"]
+    base = p["rock"] if kind == "cobble" else "#8e6c49" if not snow else "#a39e88"
+    im = Image.new("RGBA", (32, 32))
+    for color, alpha in zip((shade(base, -36), shade(base, 20), base), masks):
+        im.paste(Image.new("RGBA", (32, 32), color), (0, 0), alpha)
+    detail = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(detail)
+    rng = rng_for(index + (1200 if kind == "cobble" else 1400))
+    if kind == "cobble":
+        d.rectangle((0, 0, 31, 31), fill=shade(base, -28))
+        for row in range(-1, 5):
+            y = row * 8
+            for col in range(-1, 5):
+                x = col * 9 + (4 if row % 2 else 0)
+                stone = shade(base, rng.randrange(-12, 15))
+                d.polygon([(x+1,y),(x+7,y),(x+8,y+2),(x+7,y+6),(x+1,y+7),(x,y+4)], fill=stone)
+                d.line([(x+1,y+1),(x+6,y+1)], fill=shade(base, 32))
+                if snow and rng.random() < .3:
+                    d.line([(x+2,y+3),(x+5,y+3)], fill=snow)
+    else:
+        for row in range(4):
+            y = row * 8
+            d.rectangle((0,y,31,y+7), fill=shade(base, rng.randrange(-10, 10)))
+            d.line((0,y,31,y), fill=shade(base, -40))
+            d.line((0,y+1,31,y+1), fill=shade(base, 28))
+            joint = 7 if row % 2 else 23
+            d.line((joint,y+1,joint,y+7), fill=shade(base,-29))
+            for _ in range(3):
+                x = rng.randrange(1, 24)
+                d.line((x,y+4,x+5,y+4), fill=shade(base,-10))
+            for x in (2, 29):
+                d.point((x,y+3), fill=shade(base,-45))
+            if snow and row % 2 == 0:
+                d.line((4,y+2,10,y+2), fill=snow)
+    from PIL import ImageChops
+    detail.putalpha(ImageChops.multiply(detail.getchannel("A"), masks[2]))
+    return Image.alpha_composite(im, detail)
+
+
+def boundary(p, kind, mask):
+    """A 4-way joining drystone wall or split-rail wooden fence."""
+    im = Image.new("RGBA", (32, 32))
+    d = ImageDraw.Draw(im)
+    snow = p["snow"]
+    # Rectangles meet on exact tile boundaries. Collision uses the same
+    # central footprint and extension directions, not the decorative top.
+    runs = [(16, 0), (31, 16), (16, 31), (0, 16)]
+    if kind == "wall":
+        base = p["rock"]
+        for i, (x, y) in enumerate(runs):
+            if mask & (1 << i):
+                d.line((16,16,x,y), fill=shade(base,-37), width=12)
+                d.line((16,14,x,y-2), fill=shade(base,-11), width=9)
+                d.line((16,12,x,y-4), fill=snow or shade(base,28), width=4)
+                for n in range(6, 16, 7):
+                    dx = (x-16) // 15
+                    dy = (y-16) // 15
+                    cx = 16+dx*n
+                    cy = 16+dy*n
+                    d.line((cx-dy*4,cy-dx*4,cx+dy*4,cy+dx*4), fill=shade(base,-29))
+        d.rounded_rectangle((10,9,21,21), radius=2, fill=shade(base,-24))
+        d.rounded_rectangle((11,8,20,16), radius=2, fill=snow or shade(base,18))
+        d.line((12,17,20,17), fill=shade(base,-37))
+    else:
+        wood = "#86623e" if not snow else "#958772"
+        for i, (x,y) in enumerate(runs):
+            if mask & (1 << i):
+                d.line((16,19,x,y+3), fill=shade(wood,-35), width=4)
+                d.line((16,11,x,y-5), fill=shade(wood,-25), width=4)
+                d.line((16,10,x,y-6), fill=snow or shade(wood,28), width=2)
+                d.line((16,18,x,y+2), fill=shade(wood,18), width=2)
+        d.rectangle((13,6,19,23), fill=shade(wood,-23))
+        d.rectangle((14,6,17,21), fill=wood)
+        d.rectangle((14,5,18,7), fill=snow or shade(wood,37))
+    return im
+
+
+def built_atlas(p):
+    atlas = Image.new("RGBA", (512, 256))
+    for kind, first in [("cobble", 0), ("planks", 3)]:
+        for i, mask in enumerate(MASKS):
+            atlas.paste(surface(p, kind, i, mask), (i % 16 * SIZE, (first + i // 16) * SIZE))
+    for kind, row in [("wall", 6), ("fence", 7)]:
+        for mask in range(16):
+            atlas.paste(boundary(p, kind, mask), (mask * SIZE, row * SIZE))
+    return atlas
+
+
 def generate():
     OUT.mkdir(exist_ok=True, parents=True)
     for season, p in PALETTES.items():
@@ -205,6 +297,11 @@ def generate():
         fn = OUT / f"nordgard_{season}.png"
         atlas.save(fn, optimize=True)
         print(fn.relative_to(ROOT), atlas.size, fn.stat().st_size)
+        # Source 0 coordinates and pixels are unchanged.
+        built = built_atlas(p)
+        fn = OUT / f"nordgard_{season}_built.png"
+        built.save(fn, optimize=True)
+        print(fn.relative_to(ROOT), built.size, fn.stat().st_size)
 
 
 if __name__ == "__main__":

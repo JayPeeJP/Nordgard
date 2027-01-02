@@ -11,7 +11,7 @@ const TILESET_PATHS := {
 	"Høst": "res://data/tilesets/nordgard_autumn.tres",
 	"Vinter": "res://data/tilesets/nordgard_winter.tres",
 }
-const LAYERS := ["Ground", "Water", "Paths", "Fields", "Decorations", "Foreground"]
+const LAYERS := ["Ground", "Water", "Paths", "Fields", "Surfaces", "Decorations", "Structures", "Foreground"]
 var rendered_season := ""
 
 
