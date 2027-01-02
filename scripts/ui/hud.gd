@@ -40,6 +40,7 @@ var map_location := FarmWorld.FARM
 @onready var food_feedback_timer: Timer = $FoodFeedbackTimer
 @onready var winter_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WinterLabel
 @onready var food_usable_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/FoodUsableLabel
+@onready var food_winter_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/FoodWinterLabel
 @onready var winter_wood_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WinterWoodLabel
 @onready var food_reserve_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/FoodReserveLabel
 @onready var wood_reserve_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WoodReserveLabel
@@ -251,6 +252,15 @@ func update_reserves() -> void:
 	var risk := maxf(days - usable, 0.0)
 	var explanation := "Ingen forventet svinn ved dette forbruket." if risk < 0.05 else "Anslått svinn: ~%s d mat." % ("%.1f" % risk).replace(".", ",")
 	food_usable_label.tooltip_text = explanation + "\nAnslått matdekning fra nå, med eldste mat først. Forutsetter uendret lagringssted og jevnt forbruk. Tar ikke høyde for såkorn, nye avlinger eller bortkastet metthet. Jordkjelleren forlenger holdbarheten, men øker ikke matmengden."
+	if GameTime.get_season() == "Vinter":
+		food_winter_label.text = "Mat ved vinterstart: –"
+		food_winter_label.tooltip_text = "Vinteren har begynt. Se Mat etter svinn for matdekning fra nå."
+		food_winter_label.modulate = Color.WHITE
+	else:
+		var winter_food := WinterPlanning.food_days_at_winter_start(lots, WinterPlanning.days_until_winter_start())
+		food_winter_label.text = "Mat ved vinterstart: ~%s d" % ("%.1f" % winter_food).replace(".", ",")
+		food_winter_label.tooltip_text = "Mat som fremdeles er spiselig ved vinterstart hvis dagens beholdning ikke spises eller flyttes før den tid. Inkluderer sekken, kister og jordkjelleren. Nye avlinger og videre svinn i vinteren er ikke med."
+		food_winter_label.modulate = Color(1.0, 0.76, 0.43) if winter_food < 3.0 and GameTime.get_season() == "Høst" else Color.WHITE
 	update_wood_reserve()
 
 

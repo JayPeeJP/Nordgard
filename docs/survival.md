@@ -375,6 +375,10 @@ Storing food in the cellar changes usable days only when it prevents
 projected spoilage. The tooltip explains projected loss, while the cellar
 menu previews the oldest lot’s remaining shelf life carried versus stored.
 The menu is bounded to the viewport with a scrollable list of occupied rows.
+The separate "Mat ved vinterstart" forecast counts current food lots
+that will still be edible at the first minute of winter if none is eaten
+or moved beforehand. It excludes further spoilage during winter and
+displays a dash once winter is underway.
 It is an estimate, not a guarantee; it does not simulate individual meals
 or future transfers. Autumn and winter display a wood stockpile target
 of three logs per remaining winter day (84 at the default autumn start).

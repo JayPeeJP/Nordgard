@@ -34,6 +34,15 @@ det simulerer ikke enkeltmåltider, såkorn, nye ressurser eller flytting
 av varer. Råvarer som ikke kan spises direkte, bakken og tørkestativet
 er ikke med. Visningen oppdateres ved ressursendringer og hver spilltime.
 
+«Mat ved vinterstart» beregner separat hvor mange matdager dagens
+beholdning gir ved første minutt av vinteren, dersom maten ikke spises
+eller flyttes før da. Beregningen inkluderer bare partier som fortsatt
+er spiselige ved den datoen; senere svinn i vinteren er ikke med. F.eks.
+gir ferske poteter med 20 dager til vinterstart null matdager ved
+vinterstart i hurtiglinjen (14 dagers holdbarhet), men full mengde i
+jordkjelleren (56 dager). Mat totalt og Mat etter svinn kan da begge
+stå uendret. Under vinteren vises en strek fordi vinteren har startet.
+
 Ingen endringer i sesonglengde, temperaturkurve, metthet, dyras grunnleggende
 fôrbehov, handelspriser, ferdighetsnivåer eller vedovnens kapasitet.
 Tidligere lagringer er kompatible uten ny versjon.

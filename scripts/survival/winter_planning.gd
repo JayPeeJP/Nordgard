@@ -44,3 +44,22 @@ static func food_days(lots: Array[Dictionary]) -> Dictionary:
 		# Skip any expired surplus, then continue with the next lot.
 		usable_days += minf(days, maxf(0.0, float(lot["days"]) - usable_days))
 	return {"before_spoilage": before_spoilage, "usable": usable_days}
+
+
+# Time until the first minute of winter, not just the rounded day count
+# displayed in the HUD. During winter the current year's start has passed.
+static func days_until_winter_start() -> float:
+	var days := GameTime.days_per_season * 3 + 1 - GameTime.day
+	var minutes := days * ItemData.MINUTES_PER_DAY - GameTime.hour * 60 - GameTime.minute
+	return maxi(minutes, 0) / float(ItemData.MINUTES_PER_DAY)
+
+
+# How much of today's stock is still edible at winter's first minute,
+# assuming none is consumed or moved before then. This is stock coverage
+# at that date, not a promise against further spoilage during winter.
+static func food_days_at_winter_start(lots: Array[Dictionary], wait_days: float) -> float:
+	var points := 0.0
+	for lot in lots:
+		if float(lot["days"]) > wait_days:
+			points += float(lot["points"])
+	return points / PlayerVitals.SATIETY_LOSS_PER_DAY

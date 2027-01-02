@@ -104,6 +104,11 @@ theme_override_font_sizes/font_size = 13
 tooltip_text = "Anslag ved jevnt matforbruk fra nå, med eldste mat først og uendret lagringssted. Tar ikke høyde for såkorn, nye avlinger eller bortkastet metthet."
 text = "Mat etter svinn: ~0,0 d"
 
+[node name="FoodWinterLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+text = "Mat ved vinterstart: ~0,0 d"
+
 [node name="WoodReserveLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
