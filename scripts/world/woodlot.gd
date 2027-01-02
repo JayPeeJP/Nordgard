@@ -5,6 +5,8 @@ extends StaticBody2D
 # overnight. A finite daily amount of wood can be collected with the axe.
 const DAILY_LIMIT := 8
 const STORM_LIMIT := 4
+const WINTER_LIMIT := 4
+const WINTER_STORM_LIMIT := 2
 const WOOD_PER_ACTION := 2
 const REACH := 62.0
 
@@ -21,7 +23,10 @@ func _ready() -> void:
 
 
 func get_daily_limit() -> int:
-	return STORM_LIMIT if Weather.current_weather in ["Storm", "Snøstorm"] else DAILY_LIMIT
+	var storm := Weather.current_weather in ["Storm", "Snøstorm"]
+	if GameTime.get_season() == "Vinter":
+		return WINTER_STORM_LIMIT if storm else WINTER_LIMIT
+	return STORM_LIMIT if storm else DAILY_LIMIT
 
 
 func get_remaining() -> int:

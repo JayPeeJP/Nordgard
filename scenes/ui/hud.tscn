@@ -98,11 +98,24 @@ theme_override_font_sizes/font_size = 13
 tooltip_text = "Mat i hurtiglinjen, kister og jordkjeller. Anslag uten svinn, såpoteter eller metthetsoverskudd."
 text = "Mat totalt: ~0,0 d (før svinn)"
 
+[node name="FoodUsableLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+tooltip_text = "Anslag ved jevnt matforbruk fra nå, med eldste mat først og uendret lagringssted. Tar ikke høyde for såkorn, nye avlinger eller bortkastet metthet."
+text = "Mat etter svinn: ~0,0 d"
+
 [node name="WoodReserveLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
 tooltip_text = "Ved i hurtiglinjen, kister og ovnens gjenværende brenntid. Kontinuerlig fyring, uten ved til reparasjoner."
 text = "Fyring totalt: ~0,0 d"
+
+[node name="WinterWoodLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+visible = false
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+tooltip_text = "Ved i hurtiglinjen og kister mot planlagt reserve på tre ved per gjenstående vinterdag. Dette er en buffer, ikke fasit for fyringsbehov. Vedskogen gir mindre om vinteren."
+text = "Vinterved: 0/84"
 
 [node name="WalletLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2

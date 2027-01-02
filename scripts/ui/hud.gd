@@ -44,6 +44,8 @@ var map_location := FarmWorld.FARM
 @onready var food_status_label: Label = $SurvivalPanel/Margin/Vitals/FoodStatusLabel
 @onready var food_feedback_timer: Timer = $FoodFeedbackTimer
 @onready var winter_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WinterLabel
+@onready var food_usable_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/FoodUsableLabel
+@onready var winter_wood_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WinterWoodLabel
 @onready var food_reserve_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/FoodReserveLabel
 @onready var wood_reserve_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WoodReserveLabel
 @onready var save_status_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/SaveStatusLabel
@@ -190,6 +192,8 @@ func update_inventory() -> void:
 
 
 func update_time(_day: int, _hour: int, _minute: int) -> void:
+	if _minute == 0:
+		update_reserves()
 	year_label.text = "År " + str(GameTime.year)
 	var winter_start := GameTime.days_per_season * 3 + 1
 	if GameTime.get_season() == "Vinter":
@@ -273,20 +277,21 @@ func _on_food_action(message: String, success: bool) -> void:
 
 
 func update_reserves() -> void:
-	var food_points := 0.0
+	var lots: Array[Dictionary] = []
 	for slot in Inventory.slots:
-		if slot != null and slot.item.is_edible():
-			food_points += slot.amount * slot.item.satiety_restore
+		WinterPlanning.add_food_lots(lots, slot, ItemData.CARRIED_DECAY)
 	for slot: InventorySlot in FoodStorage.stored.values():
-		if slot.item.is_edible():
-			food_points += slot.amount * slot.item.satiety_restore
+		WinterPlanning.add_food_lots(lots, slot, ItemData.CELLAR_DECAY)
 	for chest in _chests():
 		for slot in chest.slots:
-			if slot != null and slot.item.is_edible():
-				food_points += slot.amount * slot.item.satiety_restore
-	var days := food_points / PlayerVitals.SATIETY_LOSS_PER_DAY
+			WinterPlanning.add_food_lots(lots, slot, ItemData.CARRIED_DECAY)
+	var estimate := WinterPlanning.food_days(lots)
+	var days: float = estimate["before_spoilage"]
+	var usable: float = estimate["usable"]
 	food_reserve_label.text = "Mat totalt: ~%s d (før svinn)" % ("%.1f" % days).replace(".", ",")
 	food_reserve_label.modulate = Color(1.0, 0.76, 0.43) if days < 3.0 else Color.WHITE
+	food_usable_label.text = "Mat etter svinn: ~%s d" % ("%.1f" % usable).replace(".", ",")
+	food_usable_label.modulate = Color(1.0, 0.76, 0.43) if usable < 3.0 or usable + 1.0 < days else Color.WHITE
 	update_wood_reserve()
 
 
@@ -305,6 +310,10 @@ func update_wood_reserve() -> void:
 				wood += slot.amount
 	var burn_minutes := wood * HouseClimate.MINUTES_PER_WOOD + HouseClimate.fuel_minutes
 	wood_reserve_label.text = "Fyring totalt: ~%s d" % ("%.1f" % (burn_minutes / 1440.0)).replace(".", ",")
+	var target := WinterPlanning.wood_buffer_target()
+	winter_wood_label.visible = GameTime.get_season() in ["Høst", "Vinter"]
+	winter_wood_label.text = "Vinterved: %d/%d" % [wood, target]
+	winter_wood_label.modulate = Color(0.77, 1.0, 0.77) if wood >= target else Color(1.0, 0.76, 0.43)
 
 
 

@@ -348,7 +348,9 @@ For older pre-death saves at zero health, see [save-system.md](save-system.md).
 The farm now has a woodland access point (Vedskog) below the original trees
 on the left side of the farm. Walk up to it, select the axe and press E.
 Each successful interaction gathers up to two wood, uses 1.5 energy and
-counts toward eight wood per game day (four in storm or snowstorm).
+counts toward eight wood per game day (four in storms) outside winter.
+In winter the limit is four, or two in a snowstorm. Skilled forestry
+can increase each action's yield but does not increase the daily limit.
 Only wood that fits in the backpack is deducted. The quota refreshes
 with the day and is preserved in version 11 and later saves; save/load, full bags
 and death cannot be used to generate extra wood. This represents access
@@ -365,9 +367,14 @@ other non-working slot to harvest, not the shovel.
 The HUD shows days until winter (or days remaining during winter), food
 reserves expressed as estimated whole-game-day consumption and continuous
 stove-burning time based on carried wood and remaining fuel. The food
-estimate includes carried and cellar food, but not food on the ground
-or drying rack, spoilage, seed requirements or the current satiety bar.
-The fuel estimate excludes repair/insulation costs. Entering spring in
+estimate includes carried, cellar and chest food, but not food on the ground
+or drying rack, seed requirements or the current satiety bar. A separate
+estimate, "Mat etter svinn", uses the individual food lots, respective
+storage decay and earliest-expiring-first consumption from the current time.
+It is an estimate, not a guarantee; it does not simulate individual meals
+or future transfers. Autumn and winter display a wood stockpile target
+of three logs per remaining winter day (84 at the default autumn start).
+The fuel estimate includes chests but excludes repair/insulation costs. Entering spring in
 year 2 shows "Første vinter overlevd!" for that day. This is a milestone
 indicator, not a separate win screen; gameplay continues.
 
@@ -375,16 +382,18 @@ At the default 28-day seasons the last 8 days of autumn are risky for
 sowing potatoes. Winter requires 672 satiety points over the full season
 and up to 168 wood for continuous heating. Store food in the cellar,
 use drying to extend shelf life, keep seed potatoes for next spring,
-repair/insulate the house, and build a wood reserve for storms. These
-are game-balance figures only. No crop maturation, weather, satiety
-or stove coefficients were changed; active management is the new option.
+repair/insulate the house, and build a wood reserve in a crafted chest
+for winter, when gathering cannot sustain continuous heating alone. These
+are game-balance figures only. No crop maturation, weather, satiety or stove coefficients were changed in
+package 9; woodland access is scarcer in winter.
 
 Verification: `tests/first_winter_test.tscn` simulates a full year using
 the actual minute/day signals, crop, food storage and preservation
-transactions, stove, sleep, repair/upgrade and wood gathering. It models
+transactions, stove, sleep, repair/upgrade, building a chest and gathering/
+storing wood. It models
 one hour outside for daily work and places the player near relevant
-stations rather than simulating walking. The deterministic runs
-`--seed=2026`, `--seed=7` and `--seed=19` test multiple weather patterns.
+stations rather than simulating walking. The nine deterministic package-9 runs use seeds 1–5, 42, 100, 999 and 2026.
+See [year-balance.md](year-balance.md) for the comparison.
 `tests/woodlot_test.tscn` checks the controls, save compatibility,
 drainage, and lethal winter neglect. These scenarios are not a proof
 that every random weather year is survivable or that the manual game
