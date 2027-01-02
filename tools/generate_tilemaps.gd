@@ -6,8 +6,8 @@ extends SceneTree
 const TILE_SIZE := Vector2i(32, 32)
 const MAP_CELLS := Vector2i(36, 21)
 const SEASONS := ["spring", "summer", "autumn", "winter"]
-const TERRAIN_ROWS := [1, 4, 7, 0, 3, 6, 7]
-const TERRAIN_LABELS := ["Vei og sti", "Vann og strandkant", "Jord og åker", "Brostein", "Treplanker", "Tørrmur", "Tregjerde"]
+const TERRAIN_ROWS := [1, 4, 7, 0, 3, 6, 7, 0]
+const TERRAIN_LABELS := ["Vei og sti", "Vann og strandkant", "Jord og åker", "Brostein", "Treplanker", "Tørrmur", "Tregjerde", "Bekk og elv (sperrer ferdsel)"]
 const DIRECTIONS := [
 	Vector2i(0, -1), Vector2i(1, 0), Vector2i(0, 1), Vector2i(-1, 0),
 	Vector2i(1, -1), Vector2i(1, 1), Vector2i(-1, 1), Vector2i(-1, -1),
@@ -89,17 +89,25 @@ func _make_tile_set(season: String) -> TileSet:
 		return null
 	built.texture_region_size = TILE_SIZE
 	tile_set.add_source(built, 1)
+	var nature := TileSetAtlasSource.new()
+	nature.resource_name = "Nordgard – elv, broer, gran, furu og bjørk"
+	nature.texture = load("res://assets/tiles/nordgard_%s_nature.png" % season)
+	if nature.texture == null:
+		push_error("Import nature atlas PNGs first")
+		return null
+	nature.texture_region_size = TILE_SIZE
+	tile_set.add_source(nature, 2)
 	tile_set.add_physics_layer()
 	tile_set.set_physics_layer_collision_layer(0, 1)
 	tile_set.set_physics_layer_collision_mask(0, 0)
-	for terrain_index in range(7):
-		var active_source := source if terrain_index < 3 else built
-		var boundary := terrain_index >= 5
+	for terrain_index in range(8):
+		var active_source := source if terrain_index < 3 else (built if terrain_index < 7 else nature)
+		var boundary := terrain_index in [5, 6]
 		tile_set.add_terrain_set(terrain_index)
 		tile_set.set_terrain_set_mode(terrain_index, TileSet.TERRAIN_MODE_MATCH_SIDES if boundary else TileSet.TERRAIN_MODE_MATCH_CORNERS_AND_SIDES)
 		tile_set.add_terrain(terrain_index, 0)
 		tile_set.set_terrain_name(terrain_index, 0, TERRAIN_LABELS[terrain_index])
-		tile_set.set_terrain_color(terrain_index, 0, [Color("#c8ac80"), Color("#659eae"), Color("#a47a52"), Color("#98968c"), Color("#b18b5c"), Color("#6c746b"), Color("#805539")][terrain_index])
+		tile_set.set_terrain_color(terrain_index, 0, [Color("#c8ac80"), Color("#659eae"), Color("#a47a52"), Color("#98968c"), Color("#b18b5c"), Color("#6c746b"), Color("#805539"), Color("#477888")][terrain_index])
 		for index in range(16 if boundary else masks.size()):
 			var coords := Vector2i(index % 16, TERRAIN_ROWS[terrain_index] + floori(index / 16.0))
 			active_source.create_tile(coords)
@@ -111,9 +119,28 @@ func _make_tile_set(season: String) -> TileSet:
 				data.set_terrain_peering_bit(PEERING_BITS[bit], 0 if (mask & (1 << bit)) else -1)
 			if boundary:
 				_add_boundary_collision(data, mask, 6.0 if terrain_index == 5 else 4.0)
-			elif index == masks.size() - 1:
+			elif terrain_index == 7:
+				_add_rect_collision(data, Vector2(-16,-16), Vector2(16,16))
+			if not boundary and index == masks.size() - 1:
 				data.probability = 0.65
+	# Bridge tiles intentionally aren't a terrain-brush variant: painting
+	# river must never inadvertently punch random holes into the collision.
+	for x in range(6):
+		nature.create_tile(Vector2i(x, 3))
+	for x in range(8):
+		var coord := Vector2i(x, 4)
+		nature.create_tile(coord, Vector2i(1, 2))
+		var tree := nature.get_tile_data(coord, 0)
+		tree.texture_origin = Vector2i(0, -16)
+		_add_rect_collision(tree, Vector2(-6,-3), Vector2(6,12))
+		nature.create_tile(Vector2i(x, 6))
 	return tile_set
+
+
+func _add_rect_collision(data: TileData, a: Vector2, b: Vector2) -> void:
+	data.add_collision_polygon(0)
+	data.set_collision_polygon_points(0, data.get_collision_polygons_count(0) - 1,
+		PackedVector2Array([a, Vector2(b.x,a.y), b, Vector2(a.x,b.y)]))
 
 
 # A central post and joined arms; exact tile edges connect neighboring
@@ -163,11 +190,13 @@ func _make_map(kind: String, tiles: TileSet, path: String) -> bool:
 	root.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
 	var ground := _make_layer(root, "Ground", -10, tiles)
 	var water := _make_layer(root, "Water", -9, tiles)
+	var streams := _make_layer(root, "Streams", -9, tiles, true)
 	var paths := _make_layer(root, "Paths", -8, tiles)
 	var fields := _make_layer(root, "Fields", -7, tiles)
 	var surfaces := _make_layer(root, "Surfaces", -6, tiles)
 	var decor := _make_layer(root, "Decorations", -5, tiles)
 	var structures := _make_layer(root, "Structures", 2, tiles, true)
+	var forest := _make_layer(root, "Forest", 2, tiles, true)
 	var foreground := _make_layer(root, "Foreground", 3, tiles)
 	var road_cells := {}
 	var water_cells := {}
@@ -176,9 +205,21 @@ func _make_map(kind: String, tiles: TileSet, path: String) -> bool:
 	var plank_cells := {}
 	var wall_cells := {}
 	var fence_cells := {}
+	var stream_cells := {}
+	var bridge_cells := {}
 	var rng := RandomNumberGenerator.new()
 	rng.seed = 71831 if kind == "farm" else (65137 if kind == "village" else 50879)
 	var lake := PackedVector2Array([Vector2(655, 145), Vector2(885, 117), Vector2(1034, 215), Vector2(1000, 365), Vector2(870, 396), Vector2(735, 340), Vector2(660, 245)])
+	# Continuous river from north to south; both ends extend beyond the
+	# walkable bounds. The two-row bridge preserves the main east-west path.
+	if kind == "wilderness":
+		for y in range(MAP_CELLS.y):
+			var left := 13 if y <= 10 else (12 if y <= 12 else (11 if y <= 14 else 10))
+			for x in range(left, left + 2):
+				var cell := Vector2i(x,y)
+				stream_cells[cell] = true
+				if y in [9,10]:
+					bridge_cells[cell] = 0 if x == left else 2
 	var plaza := PackedVector2Array([Vector2(401, 277), Vector2(730, 280), Vector2(790, 348), Vector2(750, 459), Vector2(632, 504), Vector2(417, 459), Vector2(381, 375)])
 	for y in range(MAP_CELLS.y):
 		for x in range(MAP_CELLS.x):
@@ -211,12 +252,19 @@ func _make_map(kind: String, tiles: TileSet, path: String) -> bool:
 				"wilderness":
 					if Geometry2D.is_point_in_polygon(point, lake):
 						water_cells[cell] = true
-					elif _near_track(point, [Vector2(0,330), Vector2(280,330), Vector2(410,330), Vector2(550,250), Vector2(580,220)], 25.0) or _near_track(point, [Vector2(410,330), Vector2(450,455), Vector2(705,480)], 24.0) or _near_track(point, [Vector2(450,455), Vector2(630,420), Vector2(760,385)], 25.0):
+					elif _near_track(point, [Vector2(0,330), Vector2(280,330), Vector2(410,320), Vector2(496,320), Vector2(550,250), Vector2(580,220)], 25.0) or _near_track(point, [Vector2(496,320), Vector2(496,410), Vector2(450,455), Vector2(705,480)], 24.0) or _near_track(point, [Vector2(450,455), Vector2(630,420), Vector2(760,385)], 25.0):
 						road_cells[cell] = true
 					if Rect2(720, 365, 96, 38).has_point(point) and not water_cells.has(cell):
 						plank_cells[cell] = true
 
+	# Streams are the only water tiles with new physics. The original lake
+	# still uses its established polygon. Never paint paths over a stream.
+	for cell in stream_cells:
+		road_cells.erase(cell)
 	_paint_terrain(water, water_cells, 1, rng)
+	_paint_terrain(streams, stream_cells, 7, rng)
+	for cell in bridge_cells:
+		streams.set_cell(cell, 2, Vector2i(bridge_cells[cell],3))
 	_paint_terrain(paths, road_cells, 0, rng)
 	_paint_terrain(fields, field_cells, 2, rng)
 	_paint_terrain(surfaces, cobble_cells, 3, rng)
@@ -226,21 +274,43 @@ func _make_map(kind: String, tiles: TileSet, path: String) -> bool:
 	# Small visual-only details, kept out of paths, water, fields and
 	# crowded interaction areas. No extra invisible collision is created.
 	for cell in ground.get_used_cells():
-		if road_cells.has(cell) or water_cells.has(cell) or field_cells.has(cell) or cobble_cells.has(cell) or plank_cells.has(cell) or wall_cells.has(cell) or fence_cells.has(cell):
+		if road_cells.has(cell) or water_cells.has(cell) or field_cells.has(cell) or cobble_cells.has(cell) or plank_cells.has(cell) or wall_cells.has(cell) or fence_cells.has(cell) or stream_cells.has(cell):
 			continue
 		if rng.randf() < (0.075 if kind != "wilderness" else 0.11):
 			var choices := [0, 1, 2, 3, 4, 5, 6, 10, 11, 15]
 			var tile: int = choices[rng.randi_range(0, choices.size() - 1)]
 			decor.set_cell(cell, 0, Vector2i(tile, 10))
 	if kind == "wilderness":
-		# Use a paintable decorative forest and shoreline, not blocking trees.
-		for p in [Vector2i(10, 4), Vector2i(13, 5), Vector2i(17, 4), Vector2i(9, 15), Vector2i(11, 16), Vector2i(16, 16), Vector2i(19, 12), Vector2i(30, 15), Vector2i(33, 13)]:
-			decor.set_cell(p, 0, Vector2i(12 + (p.x + p.y) % 2, 10))
-		for p in [Vector2i(21, 7), Vector2i(27, 12), Vector2i(30, 11)]:
-			if not water_cells.has(p):
-				decor.set_cell(p, 0, Vector2i(8, 10))
-		# Foreground remains an independently paintable layer.
-		foreground.set_cell(Vector2i(4, 3), 0, Vector2i(13, 10))
+		# Separate deterministic clusters, protected paths and hunting/
+		# gathering sites. Trunks block movement; crowns can overlap the
+		# player. These are not harvestable FarmTree resources.
+		var clearings := [Vector2(281,330), Vector2(350,330), Vector2(580,220),
+			Vector2(465,455), Vector2(760,365), Vector2(705,480)]
+		for cell in ground.get_used_cells():
+			var point := Vector2(cell * TILE_SIZE) + Vector2(16,16)
+			var grove := (cell.y <= 7 and cell.x <= 11) or (cell.y <= 4 and cell.x >= 16 and cell.x <= 19) or (cell.x >= 33 and cell.y >= 1) or (cell.y >= 15 and cell.x >= 24 and cell.x <= 32) or (cell.y >= 13 and cell.x <= 7)
+			if not grove or cell.y == 0 or cell.y >= 20:
+				continue
+			var safe := true
+			for p in clearings:
+				if point.distance_to(p) < 96.0:
+					safe = false
+			for y in range(-1,2):
+				for x in range(-1,2):
+					var near: Vector2i = cell + Vector2i(x,y)
+					if road_cells.has(near) or water_cells.has(near) or stream_cells.has(near) or plank_cells.has(near):
+						safe = false
+			if not safe:
+				continue
+			# Staggered tree rows with a little variation; clear trunk gaps.
+			if (cell.x + floori(cell.y / 2.0)) % 2 == 0 and cell.y % 2 == 0 and rng.randf() < 0.85:
+				forest.set_cell(cell, 2, Vector2i(rng.randi_range(0,7),4))
+				decor.erase_cell(cell)
+			elif rng.randf() < 0.26:
+				decor.set_cell(cell, 2, Vector2i(rng.randi_range(0,7),6))
+		for p in [Vector2i(21,7), Vector2i(27,12), Vector2i(30,11), Vector2i(12,7), Vector2i(16,8), Vector2i(8,17)]:
+			if not water_cells.has(p) and not stream_cells.has(p) and not road_cells.has(p):
+				decor.set_cell(p, 2, Vector2i(3,6))
 	var packed := PackedScene.new()
 	var ok := packed.pack(root) == OK and ResourceSaver.save(packed, path) == OK
 	root.free()
@@ -262,14 +332,14 @@ func _near_track(point: Vector2, points: Array, radius: float) -> bool:
 func _paint_terrain(layer: TileMapLayer, cells: Dictionary, terrain_index: int, rng: RandomNumberGenerator) -> void:
 	for cell: Vector2i in cells:
 		var mask := 0
-		for bit in range(4 if terrain_index >= 5 else 8):
+		for bit in range(4 if terrain_index in [5, 6] else 8):
 			if cells.has(cell + DIRECTIONS[bit]):
 				mask |= 1 << bit
 		for pair in [[16, 3], [32, 6], [64, 12], [128, 9]]:
 			if (mask & pair[1]) != pair[1]:
 				mask &= ~int(pair[0])
-		var index := mask if terrain_index >= 5 else masks.find(mask)
+		var index := mask if terrain_index in [5, 6] else masks.find(mask)
 		assert(index >= 0)
 		if mask == 255 and rng.randf() < 0.4:
 			index = masks.size() - 1
-		layer.set_cell(cell, 0 if terrain_index < 3 else 1, Vector2i(index % 16, TERRAIN_ROWS[terrain_index] + floori(index / 16.0)))
+		layer.set_cell(cell, 0 if terrain_index < 3 else (1 if terrain_index < 7 else 2), Vector2i(index % 16, TERRAIN_ROWS[terrain_index] + floori(index / 16.0)))
