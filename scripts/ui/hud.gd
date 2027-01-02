@@ -248,6 +248,9 @@ func update_reserves() -> void:
 	food_reserve_label.modulate = Color(1.0, 0.76, 0.43) if days < 3.0 else Color.WHITE
 	food_usable_label.text = "Mat etter svinn: ~%s d" % ("%.1f" % usable).replace(".", ",")
 	food_usable_label.modulate = Color(1.0, 0.76, 0.43) if usable < 3.0 or usable + 1.0 < days else Color.WHITE
+	var risk := maxf(days - usable, 0.0)
+	var explanation := "Ingen forventet svinn ved dette forbruket." if risk < 0.05 else "Anslått svinn: ~%s d mat." % ("%.1f" % risk).replace(".", ",")
+	food_usable_label.tooltip_text = explanation + "\nAnslått matdekning fra nå, med eldste mat først. Forutsetter uendret lagringssted og jevnt forbruk. Tar ikke høyde for såkorn, nye avlinger eller bortkastet metthet. Jordkjelleren forlenger holdbarheten, men øker ikke matmengden."
 	update_wood_reserve()
 
 

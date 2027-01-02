@@ -371,6 +371,10 @@ estimate includes carried, cellar and chest food, but not food on the ground
 or drying rack, seed requirements or the current satiety bar. A separate
 estimate, "Mat etter svinn", uses the individual food lots, respective
 storage decay and earliest-expiring-first consumption from the current time.
+Storing food in the cellar changes usable days only when it prevents
+projected spoilage. The tooltip explains projected loss, while the cellar
+menu previews the oldest lot’s remaining shelf life carried versus stored.
+The menu is bounded to the viewport with a scrollable list of occupied rows.
 It is an estimate, not a guarantee; it does not simulate individual meals
 or future transfers. Autumn and winter display a wood stockpile target
 of three logs per remaining winter day (84 at the default autumn start).

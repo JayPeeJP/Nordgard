@@ -24,7 +24,12 @@ Anslaget beregnes fra de faktiske matpartiene i hurtiglinjen, kister og
 jordkjeller, gitt dagens holdbarhet og 24 metthetspoeng per spilldag.
 Mat med kortest gjenværende holdbarhet spises først i beregningen.
 Kjølig jordkjeller kan gi større beregnet dekning enn kiste eller
-hurtiglinje. Anslaget er fra nå, ikke en prognose for vinterstart;
+hurtiglinje. Hvis maten allerede kan spises før den utløper, endres ikke
+matdagene ved innlagring. HUD-ens tooltip viser anslått svinn eller at
+svinn ikke forventes. Matlageret viser gjenværende holdbarhet for det
+eldste partiet før og etter innlagring, og kun rader med lagret mat.
+Menyen har en rullbar liste som tilpasser seg vindusstørrelsen.
+Anslaget er fra nå, ikke en prognose for vinterstart;
 det simulerer ikke enkeltmåltider, såkorn, nye ressurser eller flytting
 av varer. Råvarer som ikke kan spises direkte, bakken og tørkestativet
 er ikke med. Visningen oppdateres ved ressursendringer og hver spilltime.
