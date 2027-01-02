@@ -22,9 +22,10 @@ eksisterende spritefilene, inkludert spillerfiguren, beholdes.
   stille ved hvile og død og beholder siste retning ved stopp.
   En senere bildeserie med individuelle ben- og armposisjoner kan
   erstatte denne enkle bevegelsesanimasjonen uten å endre fysikk.
-- Gårdshuset og bygdas tre bygninger deler en original laftet
-  bygningsstil med takdetaljer, steinfundament, vinduskarmer og
-  snøtak. Husets opprinnelige innside beholdes med gulvborddetaljer
+- Gårdshuset og bygdas tre bygninger deler et originalt modulært
+  fasade-TileSet med 88 moduler, seks redigerbare lag, laft, stående panel,
+  steinfundament, vinduskarmer, skorsteiner og snøtak.
+  Se [Modulære bygninger](building-tiles.md). Husets opprinnelige innside beholdes med gulvborddetaljer
   og en vevd matte. Hønsehus og sauefjøs får også ekstra detaljer.
 - `Crop._draw()` tegner potet, gulrot og havre forskjellig. Alle
   åtte stadier representeres; modne planter er større, høsteklare
@@ -45,7 +46,7 @@ uendret. Nye lyskilder er visuelle, ikke nye varmekilder. Grafikken er
 tegnet i de eksisterende faste kartkoordinatene og innfører ikke en
 ny kamerazoom eller større kart.
 
-De tolv PNG-atlasene er originale og ligger i repoet. Ingen
+De tolv terrengatlasene og det separate bygningsatlaset er originale og ligger i repoet. Ingen
 tredjepartspakker kreves for å spille eller redigere kart i Godot.
 Sesonggrafikken oppdateres også etter lastet kalender. Nedbør
 animeres bare når den er aktiv.
