@@ -1,4 +1,4 @@
-# Save system (version 20)
+# Save system (version 21)
 
 ## Playing
 
@@ -33,6 +33,12 @@ a new farm from the death menu requires confirmation and leaves both existing
 save files unchanged until the player explicitly saves again.
 
 ## Scope and compatibility
+
+Version 21 persists all seven cumulative skill XP totals in the `skills` dictionary.
+Only integer XP from 0 to 1180 for exactly the seven registered skill IDs is
+accepted. Levels and bonuses are derived, never stored separately. Versions
+1–20 start skills at level 1 and keep all previously saved progress. A new
+farm resets skills. See [skills.md](skills.md).
 
 Version 20 persists the player skilling wallet, individual village purses,
 last weekly outside-market day and expanded real village goods. Version 19

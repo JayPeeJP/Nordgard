@@ -111,6 +111,7 @@ func _on_day(_day: int) -> void:
 	var lost := 0
 	var hungry := 0
 	var thirsty := 0
+	var well_cared_for := 0
 	for animal in animals:
 		var fed := grazes or feed >= feed_cost
 		if fed and not grazes:
@@ -140,6 +141,7 @@ func _on_day(_day: int) -> void:
 			continue
 		# A good day contributes to one deterministic production cycle.
 		if fed and watered and cold == 0.0 and animal["health"] >= 70 and animal["satiety"] >= 60 and animal["hydration"] >= 60:
+			well_cared_for += 1
 			var inc := 2 if species_id() == "hen" and GameTime.get_season() != "Vinter" else 1
 			animal["progress"] = int(animal["progress"]) + inc
 			if int(animal["progress"]) >= int(settings["production_goal"]):
@@ -154,6 +156,8 @@ func _on_day(_day: int) -> void:
 		if animals[i]["health"] <= 0:
 			animals.remove_at(i)
 	deaths += lost
+	if well_cared_for > 0:
+		PlayerSkills.credit_animal_care(well_cared_for)
 	if not animals.is_empty() or lost > 0:
 		var details: Array[String] = []
 		if produced > 0:
@@ -187,7 +191,7 @@ func _on_minute() -> void:
 func feed_status(quantity: int) -> Dictionary:
 	if not can_use() or quantity <= 0:
 		return _result(false, "Gå nærmere dyrebygget.")
-	if PlayerRest.energy < LivestockCatalog.FEEDING_ENERGY:
+	if PlayerRest.energy < PlayerSkills.energy_cost(PlayerSkills.HUSBANDRY, LivestockCatalog.FEEDING_ENERGY):
 		return _result(false, "Du er for sliten.")
 	if feed >= int(spec()["feed_capacity"]):
 		return _result(false, "Fôrlageret er fullt.")
@@ -205,7 +209,7 @@ func deposit_feed(quantity: int) -> Dictionary:
 	if not Inventory.remove_item(item_id, amount):
 		return _result(false, "Fôret er ikke tilgjengelig.")
 	feed += amount
-	PlayerRest.spend_energy(LivestockCatalog.FEEDING_ENERGY)
+	PlayerSkills.spend_work_energy(PlayerSkills.HUSBANDRY, LivestockCatalog.FEEDING_ENERGY)
 	_report("Lagret %d %s." % [amount, ItemDatabase.get_item(item_id).display_name.to_lower()])
 	return _result(true, last_report)
 
@@ -227,7 +231,7 @@ func water_status() -> Dictionary:
 		return _result(false, "Gå nærmere dyrebygget.")
 	if ToolManager.get_selected_tool() != ToolManager.Tool.WATERING_CAN:
 		return _result(false, "Velg vannkanna i hurtiglinjen.")
-	if PlayerRest.energy < LivestockCatalog.WATERING_ENERGY:
+	if PlayerRest.energy < PlayerSkills.energy_cost(PlayerSkills.HUSBANDRY, LivestockCatalog.WATERING_ENERGY):
 		return _result(false, "Du er for sliten.")
 	if water >= LivestockCatalog.water_capacity(species_id()):
 		return _result(false, "Vanntrauet er fullt.")
@@ -239,7 +243,7 @@ func fill_water() -> Dictionary:
 	if not status["ok"]:
 		return status
 	water = LivestockCatalog.water_capacity(species_id())
-	PlayerRest.spend_energy(LivestockCatalog.WATERING_ENERGY)
+	PlayerSkills.spend_work_energy(PlayerSkills.HUSBANDRY, LivestockCatalog.WATERING_ENERGY)
 	_report("Fylte vanntrauet.")
 	return _result(true, last_report)
 
@@ -247,7 +251,7 @@ func fill_water() -> Dictionary:
 func collect_status() -> Dictionary:
 	if not can_use() or products == null:
 		return _result(false, "Ingen produkter å hente.")
-	if PlayerRest.energy < LivestockCatalog.COLLECT_ENERGY:
+	if PlayerRest.energy < PlayerSkills.energy_cost(PlayerSkills.HUSBANDRY, LivestockCatalog.COLLECT_ENERGY):
 		return _result(false, "Du er for sliten.")
 	if Inventory.get_available_capacity(products.item.item_id) <= 0:
 		return _result(false, "Ikke plass i hurtiglinjen.")
@@ -263,7 +267,8 @@ func collect_products() -> Dictionary:
 	products.take(moved)
 	if products.is_empty():
 		products = null
-	PlayerRest.spend_energy(LivestockCatalog.COLLECT_ENERGY)
+	PlayerSkills.spend_work_energy(PlayerSkills.HUSBANDRY, LivestockCatalog.COLLECT_ENERGY)
+	PlayerSkills.gain(PlayerSkills.HUSBANDRY, moved)
 	_report("Hentet %d %s." % [moved, ItemDatabase.get_item(item_id).display_name.to_lower()])
 	return _result(true, last_report)
 
@@ -273,7 +278,7 @@ func insulation_status() -> Dictionary:
 		return _result(false, "Allerede vinterisolert." if insulated else "Gå nærmere dyrebygget.")
 	if not Inventory.has_item("plank", int(spec()["insulation_cost"])):
 		return _result(false, "Du mangler planker.")
-	if PlayerRest.energy < LivestockCatalog.INSULATION_ENERGY:
+	if PlayerRest.energy < PlayerSkills.energy_cost(PlayerSkills.CRAFTING, LivestockCatalog.INSULATION_ENERGY):
 		return _result(false, "Du er for sliten.")
 	return _result(true, "")
 
@@ -285,7 +290,8 @@ func upgrade_insulation() -> Dictionary:
 	if not Inventory.remove_item("plank", int(spec()["insulation_cost"])):
 		return _result(false, "Du mangler planker.")
 	insulated = true
-	PlayerRest.spend_energy(LivestockCatalog.INSULATION_ENERGY)
+	PlayerSkills.spend_work_energy(PlayerSkills.CRAFTING, LivestockCatalog.INSULATION_ENERGY)
+	PlayerSkills.gain(PlayerSkills.CRAFTING, 6)
 	_report("Dyrebygget er vinterisolert.")
 	return _result(true, last_report)
 

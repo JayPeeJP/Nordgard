@@ -21,7 +21,7 @@ func take_hit() -> void:
 		return
 
 	health -= 1
-	PlayerRest.spend_energy(PlayerRest.TREE_HIT_COST)
+	PlayerSkills.spend_work_energy(PlayerSkills.FORESTRY, PlayerRest.TREE_HIT_COST)
 	print("Tree hit! Health: ", health)
 
 	if health <= 0:
@@ -29,6 +29,8 @@ func take_hit() -> void:
 
 
 func chop_down() -> void:
+	if is_queued_for_deletion():
+		return
 	var remaining := Inventory.add_item(
 		wood_item.item_id,
 		wood_amount
@@ -37,6 +39,8 @@ func chop_down() -> void:
 	if remaining > 0:
 		drop_item(wood_item, remaining)
 
+	if wood_amount > 0:
+		PlayerSkills.gain(PlayerSkills.FORESTRY, 8)
 	print("Tree chopped down!")
 	queue_free()
 

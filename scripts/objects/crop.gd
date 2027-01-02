@@ -198,6 +198,8 @@ func calculate_harvest() -> int:
 
 		amount -= days_overripe
 
+	if state == State.READY and crop_health >= 80.0 and amount > 0:
+		amount += PlayerSkills.yield_bonus(PlayerSkills.FARMING)
 	return max(amount, 0)
 
 
@@ -210,7 +212,7 @@ func clear_crop() -> void:
 
 	print("Den døde/råtne planten ble ryddet bort.")
 
-	PlayerRest.spend_energy(PlayerRest.CLEAR_COST)
+	PlayerSkills.spend_work_energy(PlayerSkills.FARMING, PlayerRest.CLEAR_COST)
 	cleared.emit()
 	queue_free()
 
@@ -269,7 +271,9 @@ func harvest() -> void:
 	else:
 		print("Avlingen var ikke brukbar.")
 
-	PlayerRest.spend_energy(PlayerRest.HARVEST_COST)
+	PlayerSkills.spend_work_energy(PlayerSkills.FARMING, PlayerRest.HARVEST_COST)
+	if amount > 0:
+		PlayerSkills.gain(PlayerSkills.FARMING, 8)
 	harvested.emit()
 	queue_free()
 

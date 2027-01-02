@@ -38,7 +38,7 @@ func interact() -> void:
 	if ToolManager.get_selected_tool() != ToolManager.Tool.AXE:
 		_feedback("Velg øks for å sanke ved.")
 		return
-	var amount := mini(WOOD_PER_ACTION, get_remaining())
+	var amount := mini(WOOD_PER_ACTION + PlayerSkills.yield_bonus(PlayerSkills.FORESTRY), get_remaining())
 	if amount <= 0:
 		_feedback("Ingen mer ved i dag. Kom tilbake i morgen.")
 		return
@@ -50,7 +50,8 @@ func interact() -> void:
 		last_work_day = GameTime.total_day
 		collected_today = 0
 	collected_today += moved
-	PlayerRest.spend_energy(PlayerRest.TREE_HIT_COST)
+	PlayerSkills.spend_work_energy(PlayerSkills.FORESTRY, PlayerRest.TREE_HIT_COST)
+	PlayerSkills.gain(PlayerSkills.FORESTRY, moved * 2)
 	_feedback("Sanket %d ved · %d igjen i dag" % [moved, get_remaining()])
 
 

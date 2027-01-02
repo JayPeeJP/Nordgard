@@ -151,7 +151,8 @@ func repair_house() -> bool:
 	if not Inventory.remove_item(FUEL_ITEM_ID, cost):
 		return _report_maintenance("Du trenger " + str(cost) + " ved for å reparere.", false)
 	set_house_condition(house_condition + gain)
-	PlayerRest.spend_energy(cost * PlayerRest.REPAIR_COST_PER_WOOD)
+	PlayerSkills.spend_work_energy(PlayerSkills.CRAFTING, cost * PlayerRest.REPAIR_COST_PER_WOOD)
+	PlayerSkills.gain(PlayerSkills.CRAFTING, mini(cost, 6))
 	return _report_maintenance("Huset er reparert.", true)
 
 
@@ -163,7 +164,8 @@ func upgrade_insulation() -> bool:
 	if not Inventory.remove_item(FUEL_ITEM_ID, cost):
 		return _report_maintenance("Du trenger " + str(cost) + " ved for å isolere.", false)
 	set_insulation(insulation + gain)
-	PlayerRest.spend_energy(cost * PlayerRest.REPAIR_COST_PER_WOOD)
+	PlayerSkills.spend_work_energy(PlayerSkills.CRAFTING, cost * PlayerRest.REPAIR_COST_PER_WOOD)
+	PlayerSkills.gain(PlayerSkills.CRAFTING, mini(cost, 6))
 	return _report_maintenance("Isolasjonen er forbedret.", true)
 
 

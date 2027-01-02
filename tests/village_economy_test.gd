@@ -291,7 +291,7 @@ func run_tests() -> void:
 	# Save exact economics, village stock, livestock and installed equipment.
 	world.restore_location(FarmWorld.FARM, Vector2(62, 57))
 	var live := SaveManager.capture_state(world)
-	check(live["version"] == 20 and SaveManager.validate_state(live, template), "Valid v20 economy snapshot")
+	check(live["version"] == SaveManager.SAVE_VERSION and SaveManager.validate_state(live, template), "Valid v20 economy snapshot")
 	check(SaveManager.save_game(path), "Save economy")
 	check(await SaveManager.load_game(path), "Load economy")
 	refresh()
