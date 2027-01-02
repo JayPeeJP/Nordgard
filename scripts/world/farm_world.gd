@@ -100,6 +100,12 @@ func restore_location(map_id: String, local_position: Vector2) -> void:
 	if not valid_location(map_id):
 		return
 	location = map_id
+	# Old saves can predate the river and forest. Only relocate when the
+	# restored footprint actually overlaps one of the new obstacles.
+	if location == WILDERNESS:
+		var terrain := $Wilderness/Terrain as SeasonalTerrain
+		if terrain.nature_blocks_rect(BuildCatalog.player_rect(local_position)):
+			local_position = $Wilderness/Arrival.position
 	player.global_position = map_origin(location) + local_position
 	player.velocity = Vector2.ZERO
 	constrain_player()

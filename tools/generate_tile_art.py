@@ -1,6 +1,6 @@
 """Create Nordgard's original, grid-aligned 32 px seasonal pixel-art atlases.
 
-Requires Pillow. Generates the ground and construction atlases; no existing maps or sprites
+Requires Pillow. Generates the ground, construction and nature atlases; no existing maps or sprites
 are edited. Atlas coordinate contract is shared with generate_tilemaps.gd.
 """
 from pathlib import Path
@@ -282,6 +282,104 @@ def built_atlas(p):
     return atlas
 
 
+
+def stream_tile(p, index, mask):
+    """Opaque river/bank cell; the exact 32x32 cell is a physics barrier."""
+    im = Image.new("RGBA", (32, 32), p["shore"])
+    # Grass-colored disconnected corners soften the river's silhouette while
+    # the visible bank is part of the deliberately nonwalkable tile.
+    im.alpha_composite(terrain(p, "water", index, mask))
+    return im
+
+
+def bridge_tile(p, direction, part):
+    """Three pieces along each crossing axis; place in the river layer.
+    Two side-by-side rows of these tiles make a 64px clear passage.
+    """
+    # N/S flowing river: west edge, interior, east edge.
+    masks = (1 | 2 | 4 | 16 | 32, 255, 1 | 4 | 8 | 64 | 128)
+    im = stream_tile(p, 900 + part, masks[part])
+    d = ImageDraw.Draw(im)
+    wood = "#997752" if not p["snow"] else "#b2ae9b"
+    # Each tile uses the entire deck width (two cells placed in parallel);
+    # the deck itself is not a collision obstacle.
+    for x in range(0, 32, 8):
+        d.rectangle((x, 0, x+7, 31), fill=shade(wood, ((x//8)%3-1)*9))
+        d.line((x,0,x,31), fill=shade(wood,-35))
+        d.line((x+1,0,x+1,31), fill=shade(wood,25))
+        d.line((x+4,5,x+4,23), fill=shade(wood,-12))
+        for y in (3, 28):
+            d.point((x+3,y), fill=shade(wood,-45))
+    if part == 0:
+        d.line((0,0,0,31), fill=shade(wood,-32), width=2)
+    elif part == 2:
+        d.line((31,0,31,31), fill=shade(wood,-32), width=2)
+    if p["snow"]:
+        for x,y in [(3,5),(19,20),(26,8)]:
+            d.line((x,y,x,y+5),fill=p["snow"],width=2)
+    return im if direction == "horizontal" else im.transpose(Image.Transpose.ROTATE_90)
+
+
+def forest_tree(p, i):
+    """32x64 tree sprites. Trunk lands near the bottom of the anchor cell."""
+    im = Image.new("RGBA", (32, 64))
+    d = ImageDraw.Draw(im)
+    rng = rng_for(1700+i)
+    snow = p["snow"]
+    d.ellipse((5,52,27,61), fill=(27,43,31,100))
+    trunk = "#776047" if i < 5 else "#c6c1ac"
+    d.rectangle((13,36,18,57),fill=shade(trunk,-25))
+    d.rectangle((14,37,16,56),fill=trunk)
+    for x,y in [(14,43),(15,50),(16,55)]:
+        d.point((x,y),fill=shade(trunk,-45))
+    if i < 3:
+        # Norwegian spruce, asymmetrical layers and snowy boughs.
+        for j in range(5):
+            top = 2+j*8+(i%2)*3
+            width = 5+j*2
+            y = top+17
+            points=[(16,top),(max(1,16-width),y-2),(10,y-1),(16,y-4),(23,y),(min(30,16+width),y-2)]
+            d.polygon(points,fill=shade(p["pine"],-9+j*2))
+            d.polygon([(16,top),(max(1,16-width),y-2),(15,y-5)],fill=p["pine_high"])
+            if snow:
+                d.line((16,top+1,max(2,16-width)+2,y-4,14,y-7),fill=snow,width=2)
+    elif i < 5:
+        # Scots pine, long trunk under an irregular umbrella crown.
+        for x,y,rx,ry in [(8,23,7,10),(19,15,11,12),(24,25,7,10),(14,32,12,8)]:
+            d.ellipse((x-rx,y-ry,x+rx,y+ry), fill=p["pine"])
+            d.ellipse((x-rx+1,y-ry+1,x+rx-2,y+ry-4), fill=p["pine_high"])
+            if snow:
+                d.line((max(1,x-rx+3),y-ry+2,min(30,x+rx-4),y-ry+2),fill=snow,width=2)
+    else:
+        # Birch loses its leaves in winter. Springs and autumn tint its crown.
+        for end in [(5,19),(26,21),(9,8),(23,9),(16,5)]:
+            d.line([(15,47),(16,29),end],fill=shade(trunk,-15),width=2)
+        if not snow:
+            for x,y,rx,ry in [(8,23,7,11),(25,23,6,10),(15,12,8,12),(16,32,12,9),(21,16,9,10)]:
+                d.ellipse((x-rx,y-ry,x+rx,y+ry),fill=p["grass_dark"])
+                d.ellipse((x-rx+1,y-ry+1,x+rx-2,y+ry-4),fill=p["grass_light"])
+                for _ in range(4):
+                    d.point((rng.randrange(max(0,x-rx+2),min(31,x+rx-1)),rng.randrange(max(0,y-ry+2),y+ry-3)), fill=p["high"])
+        else:
+            d.line((15,28,8,16),fill=snow)
+            d.line((19,22,25,18),fill=snow)
+    return im
+
+
+def nature_atlas(p):
+    atlas = Image.new("RGBA", (512, 224))
+    for i, mask in enumerate(MASKS):
+        atlas.paste(stream_tile(p,i,mask),(i%16*SIZE,i//16*SIZE))
+    for i in range(6):
+        atlas.paste(bridge_tile(p,"horizontal" if i<3 else "vertical",i%3),(i*SIZE,3*SIZE))
+    for i in range(8):
+        atlas.paste(forest_tree(p,i),(i*SIZE,4*SIZE))
+    # Small brush, rocks and reeds (decorative, non-blocking).
+    for i,j in enumerate([7,5,6,8,9,10,14,15]):
+        atlas.paste(decoration(p,j),(i*SIZE,6*SIZE))
+    return atlas
+
+
 def generate():
     OUT.mkdir(exist_ok=True, parents=True)
     for season, p in PALETTES.items():
@@ -302,6 +400,10 @@ def generate():
         fn = OUT / f"nordgard_{season}_built.png"
         built.save(fn, optimize=True)
         print(fn.relative_to(ROOT), built.size, fn.stat().st_size)
+        nature = nature_atlas(p)
+        fn = OUT / f"nordgard_{season}_nature.png"
+        nature.save(fn, optimize=True)
+        print(fn.relative_to(ROOT), nature.size, fn.stat().st_size)
 
 
 if __name__ == "__main__":
