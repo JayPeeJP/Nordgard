@@ -21,12 +21,12 @@ func _fail(reason: String) -> Dictionary:
 	return {"ok": false, "reason": reason}
 
 
-func order_status(resident: Node, id: String) -> Dictionary:
-	var result := _plan_order(resident, id)
+func order_status(resident: Node, id: String, cash: bool = false) -> Dictionary:
+	var result := _plan_order(resident, id, cash)
 	return {"ok": result["ok"], "reason": result["reason"]}
 
 
-func _plan_order(resident: Node, id: String) -> Dictionary:
+func _plan_order(resident: Node, id: String, cash: bool = false) -> Dictionary:
 	if not VillageSocial._valid_resident(resident):
 		return _fail("Gå nærmere landhandleren.")
 	if not LivestockCatalog.MARKET_OFFERS.has(id):
@@ -46,6 +46,16 @@ func _plan_order(resident: Node, id: String) -> Dictionary:
 			return _fail("Du trenger ledig plass i %s." % ("hønsehuset" if id == "hen" else "sauefjøset"))
 	var give: String = offer["give"]
 	var cost: int = offer["cost"]
+	if cash:
+		if id == "sell_wool":
+			return _fail("Selg ull under vanlig handel.")
+		var cash_cost := VillageEconomy.service_price(seller, cost)
+		var payment := VillageEconomy.payment_status(seller, cash_cost)
+		if not payment["ok"]:
+			return payment
+		if offer["receive"] != "" and Inventory.get_available_capacity(offer["receive"]) < int(offer["amount"]):
+			return _fail("Ikke plass i hurtiglinjen.")
+		return {"ok": true, "reason": "", "pen": pen, "seller": seller, "offer": offer, "cash_cost": cash_cost}
 	if VillageSocial.stock_amount(seller, give) + cost > VillageSocial.STOCK_LIMIT:
 		return _fail("Lageret mitt er fullt.")
 	var receive: String = offer["receive"]
@@ -64,8 +74,8 @@ func _plan_order(resident: Node, id: String) -> Dictionary:
 	return {"ok": true, "reason": "", "pen": pen, "plan": plan, "seller": seller, "offer": offer}
 
 
-func buy(resident: Node, id: String) -> Dictionary:
-	var result := _plan_order(resident, id)
+func buy(resident: Node, id: String, cash: bool = false) -> Dictionary:
+	var result := _plan_order(resident, id, cash)
 	if not result["ok"]:
 		return result
 	var pen: LivestockPen = result["pen"]
@@ -76,8 +86,16 @@ func buy(resident: Node, id: String) -> Dictionary:
 		used.clear()
 	used[id] = int(used.get(id, 0)) + 1
 	var offer: Dictionary = result["offer"]
-	VillageSocial.record_livestock_trade(result["seller"], offer["give"], offer["cost"], offer["amount"] if offer["receive"] == "wood" else 0)
-	Inventory.apply_exchange(result["plan"])
+	if cash:
+		VillageEconomy.apply_payment(result["seller"], result["cash_cost"])
+		VillageSocial._award(result["seller"], "last_trade_day", 1)
+		if offer["receive"] != "":
+			Inventory.add_item(offer["receive"], offer["amount"])
+		VillageSocial.resident_changed.emit(result["seller"])
+		VillageEconomy.changed.emit()
+	else:
+		VillageSocial.record_livestock_trade(result["seller"], offer["give"], offer["cost"], offer["amount"] if offer["receive"] == "wood" else 0)
+		Inventory.apply_exchange(result["plan"])
 	changed.emit()
 	if pen != null:
 		return {"ok": true, "reason": "%s er levert til gården." % LivestockCatalog.SPECIES[id]["name"]}

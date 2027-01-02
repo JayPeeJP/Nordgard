@@ -218,7 +218,7 @@ func run_tests() -> void:
 	var saved_food: String = world.hud.food_reserve_label.text
 	var saved_wood: String = world.hud.wood_reserve_label.text
 	var live := SaveManager.capture_state(world)
-	check(live["version"] == 19 and SaveManager.validate_state(live, template), "Valid v19 chest save")
+	check(live["version"] == SaveManager.SAVE_VERSION and SaveManager.validate_state(live, template), "Valid v19 chest save")
 	check(SaveManager.save_game(path), "Save while away")
 	check(await SaveManager.load_game(path), "Load actual chest save")
 	refresh()

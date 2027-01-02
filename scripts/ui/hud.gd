@@ -10,6 +10,7 @@ var map_location := FarmWorld.FARM
 @onready var build_button: Button = $InventoryPanel/MarginContainer/VBoxContainer/BuildButton
 @onready var village_button: Button = $InventoryPanel/MarginContainer/VBoxContainer/VillageButton
 
+@onready var wallet_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WalletLabel
 @onready var year_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/YearLabel
 @onready var time_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/TimeLabel
 @onready var weather_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WeatherLabel
@@ -47,6 +48,8 @@ var map_location := FarmWorld.FARM
 func _ready() -> void:
 	village_button.pressed.connect(_open_village_overview)
 	build_button.pressed.connect(_open_build_menu)
+	VillageEconomy.changed.connect(update_wallet)
+	update_wallet()
 	VillageLife.life_changed.connect(_update_village_summary)
 	VillageSocial.resident_changed.connect(_update_village_summary)
 	_update_village_summary()
@@ -161,6 +164,10 @@ func update_energy() -> void:
 
 func update_time_mode(enabled: bool) -> void:
 	time_mode_label.text = "Testtid aktiv | T: Normal" if enabled else "T: Aktiver testtid"
+
+
+func update_wallet() -> void:
+	wallet_label.text = "Skilling: %d" % VillageEconomy.wallet
 
 
 func update_inventory() -> void:

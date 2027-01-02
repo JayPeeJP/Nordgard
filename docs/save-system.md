@@ -1,4 +1,4 @@
-# Save system (version 19)
+# Save system (version 20)
 
 ## Playing
 
@@ -33,6 +33,11 @@ a new farm from the death menu requires confirmation and leaves both existing
 save files unchanged until the player explicitly saves again.
 
 ## Scope and compatibility
+
+Version 20 persists the player skilling wallet, individual village purses,
+last weekly outside-market day and expanded real village goods. Version 19
+and earlier saves retain their existing items, chests, livestock and social
+state; the new currency ledger initializes. See [economy.md](economy.md).
 
 Version 19 persists each built chest and its 16 independent item slots,
 including exact freshness batches and empty positions. Version 18 saves

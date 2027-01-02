@@ -32,6 +32,7 @@ PlayerRest="*res://autoload/player_rest.gd"
 SurvivalFailure="*res://autoload/survival_failure.gd"
 VillageSocial="*res://autoload/village_social.gd"
 VillageLife="*res://autoload/village_life.gd"
+VillageEconomy="*res://autoload/village_economy.gd"
 SaveManager="*res://autoload/save_manager.gd"
 
 [display]

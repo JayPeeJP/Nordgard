@@ -171,7 +171,26 @@ func _work(id: String) -> void:
 		var factor := wood_factor if item_id == "wood" else food_factor
 		var quantity := maxi(0, roundi(float(profile.daily_production[item_id]) * factor * weather_factor * health_factor))
 		VillageSocial.add_stock_limited(id, item_id, quantity)
+	_cook_traded_food(id)
 	_preserve(id)
+
+
+func _cook_traded_food(id: String) -> void:
+	var minimum_wood := 5 if Weather.current_temperature < 8.0 or GameTime.get_season() == "Vinter" else 1
+	if VillageSocial.stock_amount(id, "wood") < minimum_wood:
+		return
+	var cooked := 0
+	for raw in HouseClimate.COOKING_RECIPES:
+		var output: String = HouseClimate.COOKING_RECIPES[raw]
+		var source: ItemData = ItemDatabase.get_item(raw)
+		var target: ItemData = ItemDatabase.get_item(output)
+		while cooked < 4 and VillageSocial.stock_amount(id, raw) > 0 and VillageSocial.stock_amount(id, output) < VillageSocial.STOCK_LIMIT:
+			var lot := VillageSocial.take_stock(id, raw, 1)
+			var freshness := maxi(1, floori(float(lot[0]["freshness"]) * target.full_freshness() / source.full_freshness()))
+			VillageSocial.add_stock_limited(id, output, 1, [{"amount": 1, "freshness": freshness}])
+			cooked += 1
+	if cooked > 0:
+		VillageSocial.take_stock(id, "wood", 1)
 
 
 func _preserve(id: String) -> void:

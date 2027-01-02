@@ -115,6 +115,37 @@ size_flags_horizontal = 3
 toggle_mode = true
 text = "Dyr og fôr"
 
+[node name="Market" type="Button" parent="Margin/Content/Tabs"]
+layout_mode = 2
+size_flags_horizontal = 3
+toggle_mode = true
+text = "Handel"
+
+[node name="MarketControls" type="VBoxContainer" parent="Margin/Content"]
+visible = false
+layout_mode = 2
+
+[node name="Funds" type="Label" parent="Margin/Content/MarketControls"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.95, 0.83, 0.53, 1)
+
+[node name="Options" type="HBoxContainer" parent="Margin/Content/MarketControls"]
+layout_mode = 2
+
+[node name="Side" type="OptionButton" parent="Margin/Content/MarketControls/Options"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="QuantityLabel" type="Label" parent="Margin/Content/MarketControls/Options"]
+layout_mode = 2
+text = "Antall varer"
+
+[node name="Quantity" type="SpinBox" parent="Margin/Content/MarketControls/Options"]
+layout_mode = 2
+min_value = 1.0
+max_value = 20.0
+value = 1.0
+
 [node name="Scroll" type="ScrollContainer" parent="Margin/Content"]
 custom_minimum_size = Vector2(0, 175)
 layout_mode = 2

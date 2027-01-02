@@ -7,7 +7,9 @@ const TRUSTED := 50
 const MAX_TRUST := 100
 const STOCK_LIMIT := 200 # per item
 const GOODS := ["wood", "potato", "carrot", "dried_potato", "dried_carrot"]
-const STOCK_GOODS := GOODS + ["wool"]
+const LEGACY_STOCK_GOODS := GOODS + ["wool"]
+const FOOD_STOCK_GOODS := GOODS + ["wild_berries", "egg", "cooked_fish", "cooked_game", "dried_fish", "dried_game"]
+const STOCK_GOODS := FOOD_STOCK_GOODS + ["wool", "plank", "raw_fish", "raw_game", "oats", "hay"]
 const DAY_FIELDS := ["last_choice_day", "last_gift_day", "last_trade_day"]
 const PROFILES := {
 	"ingeborg": preload("res://data/residents/ingeborg.tres"),
@@ -307,7 +309,7 @@ func take_stock(id: String, item_id: String, quantity: int) -> Array[Dictionary]
 	return lots
 
 
-func oldest_food(id: String, eligible: Array = GOODS) -> String:
+func oldest_food(id: String, eligible: Array = FOOD_STOCK_GOODS) -> String:
 	var oldest := ""
 	var freshness := INF
 	for item_id in eligible:
@@ -330,7 +332,7 @@ func equipment_seller() -> String:
 	return ""
 
 
-func equipment_status(resident: Node, id: String) -> Dictionary:
+func equipment_status(resident: Node, id: String, cash: bool = false) -> Dictionary:
 	if not _valid_resident(resident):
 		return _failure("Du er for langt unna.")
 	var seller := equipment_seller()
@@ -345,6 +347,8 @@ func equipment_status(resident: Node, id: String) -> Dictionary:
 	if resident.activity != VillageResident.Activity.WORK:
 		return _failure("Bestill i arbeidstiden.")
 	var cost: int = HouseEquipment.OFFERS[id]["cost"]
+	if cash:
+		return VillageEconomy.payment_status(seller, VillageEconomy.service_price(seller, cost))
 	if not Inventory.has_item("wood", cost):
 		return _failure("Du har ikke nok ved.")
 	if stock_amount(resident.profile.resident_id, "wood") + cost > STOCK_LIMIT:
@@ -352,15 +356,22 @@ func equipment_status(resident: Node, id: String) -> Dictionary:
 	return {"ok": true, "reason": ""}
 
 
-func buy_equipment(resident: Node, id: String) -> Dictionary:
-	var result := equipment_status(resident, id)
+func buy_equipment(resident: Node, id: String, cash: bool = false) -> Dictionary:
+	var result := equipment_status(resident, id, cash)
 	if not result["ok"]:
 		return result
 	var cost: int = HouseEquipment.OFFERS[id]["cost"]
+	var seller: String = resident.profile.resident_id
+	if cash:
+		VillageEconomy.apply_payment(seller, VillageEconomy.service_price(seller, cost))
+		_award(seller, "last_trade_day", 1)
+		HouseEquipment.install(id)
+		resident_changed.emit(seller)
+		VillageEconomy.changed.emit()
+		return {"ok": true, "reason": "%s er montert hjemme på gården." % HouseEquipment.OFFERS[id]["name"]}
 	var plan := Inventory.plan_exchange("wood", cost)
 	if plan.is_empty():
 		return _failure("Du har ikke nok ved.")
-	var seller: String = resident.profile.resident_id
 	_add_stock(seller, "wood", cost, [])
 	_award(seller, "last_trade_day", 1)
 	HouseEquipment.install(id)
