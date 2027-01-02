@@ -25,7 +25,7 @@ func configure(type: String, grid_cell: Vector2i, rotated: bool, gate_open: bool
 
 
 func _update_collision() -> void:
-	collision_layer = 4 if kind == "gate" and opened else (5 if kind in ["workbench", "gate", "coop", "barn"] else 1)
+	collision_layer = 4 if kind == "gate" and opened else (5 if kind in ["workbench", "gate", "coop", "barn", "chest"] else 1)
 	queue_redraw()
 
 

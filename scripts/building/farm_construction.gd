@@ -6,6 +6,7 @@ const DROP_SCENE := preload("res://scenes/objects/world_item.tscn")
 const REMOVE := "remove"
 
 signal livestock_changed
+signal storage_changed
 
 var world: Node2D
 var panel: BuildPanel
@@ -52,7 +53,7 @@ func open_menu() -> void:
 		return
 	cancel()
 	var hud: Node = world.hud
-	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "ResidentDialogue", "VillageOverview", "LivestockPanel"]:
+	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "ResidentDialogue", "VillageOverview", "LivestockPanel", "ChestPanel"]:
 		var other := hud.get_node(panel_name)
 		if other.visible:
 			other.close_panel()
@@ -192,6 +193,14 @@ func pens() -> Array[LivestockPen]:
 	return result
 
 
+func chests() -> Array[StorageChest]:
+	var result: Array[StorageChest] = []
+	for body in structures.values():
+		if body is StorageChest:
+			result.append(body)
+	return result
+
+
 func placement_status(kind: String, cell: Vector2i, rotated: bool = false) -> Dictionary:
 	if not can_act():
 		return _result(false, "Du må være ute på gården.")
@@ -236,6 +245,11 @@ func _spawn(kind: String, cell: Vector2i, rotated: bool, opened: bool) -> Static
 	if kind == "plot":
 		body = PLOT_SCENE.instantiate() as FarmPlot
 		body.position = BuildCatalog.center(cell)
+	elif kind == "chest":
+		var chest := StorageChest.new()
+		chest.configure(kind, cell, rotated, opened, self)
+		chest.changed.connect(storage_changed.emit)
+		body = chest
 	elif kind in ["coop", "barn"]:
 		var pen := LivestockPen.new()
 		pen.configure(kind, cell, rotated, opened, self)
@@ -250,6 +264,8 @@ func _spawn(kind: String, cell: Vector2i, rotated: bool, opened: bool) -> Static
 	add_child(body)
 	if body is LivestockPen:
 		livestock_changed.emit()
+	elif body is StorageChest:
+		storage_changed.emit()
 	return body
 
 
@@ -262,6 +278,8 @@ func removal_status(cell: Vector2i) -> Dictionary:
 		return _result(false, "Du kan bare rive egne bygg.")
 	if body is FarmPlot and is_instance_valid(body.current_crop):
 		return _result(false, "Høst eller fjern avlingen først.")
+	if body is StorageChest and not body.can_demolish():
+		return _result(false, "Tøm kista før du river den.")
 	if body is LivestockPen and not body.can_demolish():
 		return _result(false, "Huset må være tomt for dyr, fôr og produkter.")
 	if PlayerRest.energy < BuildCatalog.REMOVE_ENERGY:
@@ -282,6 +300,8 @@ func remove_at(cell: Vector2i) -> Dictionary:
 	body.queue_free()
 	if body is LivestockPen:
 		livestock_changed.emit()
+	if body is StorageChest:
+		storage_changed.emit()
 	var overflow := Inventory.add_item(recipe["material"], recipe["refund"])
 	if overflow > 0:
 		var drop := DROP_SCENE.instantiate() as WorldItem
@@ -359,6 +379,8 @@ func capture_state() -> Array:
 			entry["opened"] = body.opened
 			if body is LivestockPen:
 				entry["livestock"] = body.capture_livestock()
+			elif body is StorageChest:
+				entry["storage"] = body.capture_storage()
 		result.append(entry)
 	return result
 
@@ -366,6 +388,7 @@ func capture_state() -> Array:
 # Restore only after SaveManager has validated the complete snapshot.
 func restore_state(entries: Array) -> void:
 	cancel()
+	world.hud.chest_panel.close_panel()
 	for body in structures.values():
 		remove_child(body)
 		body.queue_free()
@@ -377,4 +400,7 @@ func restore_state(entries: Array) -> void:
 			body.restore_state(entry["plot"])
 		elif body is LivestockPen:
 			body.restore_livestock(entry["livestock"])
+		elif body is StorageChest:
+			body.restore_storage(entry["storage"])
 	livestock_changed.emit()
+	storage_changed.emit()

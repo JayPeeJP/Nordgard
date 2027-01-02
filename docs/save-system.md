@@ -1,4 +1,4 @@
-# Save system (version 18)
+# Save system (version 19)
 
 ## Playing
 
@@ -33,6 +33,10 @@ a new farm from the death menu requires confirmation and leaves both existing
 save files unchanged until the player explicitly saves again.
 
 ## Scope and compatibility
+
+Version 19 persists each built chest and its 16 independent item slots,
+including exact freshness batches and empty positions. Version 18 saves
+remain valid without receiving free storage. See [storage.md](storage.md).
 
 Version 18 adds livestock state to each coop and barn entry in
 `construction`. Each animal has a unique building-local ID, health,
