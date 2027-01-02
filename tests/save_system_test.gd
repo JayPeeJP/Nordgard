@@ -167,7 +167,8 @@ func run_tests() -> void:
 	if ground_items.size() == 1:
 		check(ground_items[0].item_data.item_id == "carrot" and ground_items[0].amount == 17 and ground_items[0].global_position.is_equal_approx(Vector2(290, 220)), "Exact ground item restored")
 	var hud = farm.get_node("UI/ScreenUI/HUD")
-	check(hud.crop_label.text == "Valgt avling: Gulrot" and hud.save_status_label.text == "Spillet er lastet.", "HUD reflects restored state")
+	var hotbar = farm.get_node("UI/ScreenUI/HotbarArea/BottomContainer/CenterContainer/InventoryUi")
+	check(hotbar.slot_uis[5].selection_border.visible and hotbar.slot_uis[5].tooltip_text.begins_with("Gulrot") and hud.save_status_label.text == "Spillet er lastet.", "Hotbar and HUD reflect restored state")
 	check(hud.health_bar.value == 82.5 and hud.satiety_bar.value == 42.0, "HUD reflects saved vitals")
 	var restored := SaveManager.capture_state(farm)
 	check(JSON.stringify(expected, "", true) == JSON.stringify(restored, "", true), "Complete saved state round-trips")

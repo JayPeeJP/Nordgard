@@ -81,7 +81,7 @@ func run_tests() -> void:
 	check(f.is_action_pressed("eat_food"), "F mapped to eating")
 	await send_key(true)
 	check(PlayerVitals.satiety == 30.0 and Inventory.get_amount("potato") == potato_count - 1, "Actual F press eats exactly one potato")
-	check(hud.satiety_bar.value == 30.0 and hud.potato_label.text == "Poteter: 4", "HUD updates inventory and satiety")
+	check(hud.satiety_bar.value == 30.0 and hotbar.slot_uis[4].amount_label.text == "4", "HUD satiety and hotbar count update")
 	check("Spiste potet" in hud.food_status_label.text and "+10" in hud.food_status_label.text, "Success feedback shows the actual gain")
 	check(not PlayerVitals.get_warnings().has("Sulten"), "Satiation clears hunger warning")
 	await send_key(true, true)

@@ -15,6 +15,14 @@ var outside_minutes := 0
 var drained_actions := 0
 var sleep_count := 0
 var test_seed := 2026
+var stockpile: StorageChest
+var stockpile_used := 0
+var winter_wood_collected := 0
+var winter_wood_burned := 0
+var min_energy := 100.0
+var reserve_target := 100
+var no_stockpile := false
+var winter_no_fuel_minutes := 0
 
 
 func _ready() -> void:
@@ -83,7 +91,62 @@ func collect_wood(target: int) -> void:
 			break
 		var before := Inventory.get_amount("wood")
 		woodlot.interact()
-		harvested_wood += Inventory.get_amount("wood") - before
+		var moved := Inventory.get_amount("wood") - before
+		harvested_wood += moved
+		if GameTime.get_season() == "Vinter":
+			winter_wood_collected += moved
+
+
+# Build real storage from harvested wood, then move actual stacks through
+# the chest API. No test-only supplies or free equipment.
+func prepare_wood_storage() -> void:
+	if no_stockpile or is_instance_valid(stockpile) or GameTime.get_season() == "Vår":
+		return
+	var construction: FarmConstruction = farm.get_node("Construction")
+	var bench_cell := Vector2i(8, 2)
+	var chest_cell := Vector2i(9, 1)
+	if not construction.structures.has(bench_cell):
+		player.global_position = BuildCatalog.center(bench_cell) + Vector2(0, 38)
+		if not construction.build_at("workbench", bench_cell)["ok"]:
+			return
+	player.global_position = BuildCatalog.center(bench_cell) + Vector2(0, 38)
+	while Inventory.get_amount("plank") < 4:
+		if not construction.craft_item("plank")["ok"]:
+			return
+	player.global_position = BuildCatalog.center(chest_cell) + Vector2(0, 38)
+	if construction.build_at("chest", chest_cell)["ok"]:
+		stockpile = construction.structures[chest_cell]
+
+
+func stored_wood() -> int:
+	var count := 0
+	if is_instance_valid(stockpile):
+		for slot in stockpile.slots:
+			if slot != null and slot.item.item_id == "wood":
+				count += slot.amount
+	return count
+
+
+func manage_wood_storage() -> void:
+	if not is_instance_valid(stockpile):
+		return
+	player.global_position = stockpile.global_position + Vector2(0, 30)
+	if GameTime.get_season() == "Vinter":
+		for i in range(stockpile.slots.size()):
+			var slot := stockpile.slots[i]
+			var needed := maxi(30 - Inventory.get_amount("wood"), 0)
+			if needed == 0:
+				break
+			if slot != null and slot.item.item_id == "wood":
+				stockpile_used += stockpile.transfer(false, i, needed)
+	else:
+		for i in range(Inventory.slots.size()):
+			var slot := Inventory.slots[i]
+			var excess := mini(maxi(Inventory.get_amount("wood") - 24, 0), maxi(reserve_target - stored_wood(), 0))
+			if excess == 0:
+				break
+			if slot != null and slot.item.item_id == "wood":
+				stockpile.transfer(true, i, excess)
 
 
 func add_fuel(target: int) -> void:
@@ -94,6 +157,8 @@ func add_fuel(target: int) -> void:
 		if HouseClimate.fuel_minutes == before:
 			break
 		burned_wood += 1
+		if GameTime.get_season() == "Vinter":
+			winter_wood_burned += 1
 
 
 func store_food() -> void:
@@ -204,8 +269,11 @@ func advance(minutes: int) -> void:
 		if SurvivalFailure.dead:
 			break
 		GameTime.advance_minute()
+		min_energy = minf(min_energy, PlayerRest.energy)
 		if GameTime.get_season() == "Vinter":
 			minimum_winter_health = minf(minimum_winter_health, PlayerVitals.health)
+			if HouseClimate.fuel_minutes == 0 and Weather.current_temperature < 8.0:
+				winter_no_fuel_minutes += 1
 
 
 # Visit the actual seller during working hours, paying from harvested wood.
@@ -245,12 +313,14 @@ func prepared_year() -> void:
 			previous_day = GameTime.total_day
 			if winter and GameTime.get_day_of_season() == 1:
 				first_winter_stock = get_food_points()
-				first_winter_wood = Inventory.get_amount("wood")
+				first_winter_wood = Inventory.get_amount("wood") + stored_wood()
 				print("WINTER START: food points=", first_winter_stock, " wood=", first_winter_wood, " health=", PlayerVitals.health)
 			collect_seeds()
 			leave_house()
 			# Weather controls woodlot yield; each interaction costs energy.
 			collect_wood(40)
+			prepare_wood_storage()
+			manage_wood_storage()
 			buy_installations()
 			at_station("MaintenanceStation")
 			while HouseEquipment.has_equipment(HouseEquipment.RACK) and HouseEquipment.has_equipment(HouseEquipment.CELLAR) and HouseClimate.get_insulation_cost() > 0 and Inventory.get_amount("wood") >= HouseClimate.get_insulation_cost() + 8:
@@ -283,10 +353,18 @@ func prepared_year() -> void:
 		advance(60)
 		if GameTime.total_day % 4 == 0 and GameTime.hour == 0:
 			await get_tree().process_frame
+	if no_stockpile:
+		check(not is_instance_valid(stockpile) and first_winter_wood < WinterPlanning.BUFFER_LOGS_PER_DAY * GameTime.days_per_season, "Comparison enters winter without stockpile")
+		check(winter_no_fuel_minutes > 1440, "No reserve leads to over a day of cold-weather fuel interruptions")
+		print("UNPREPARED RESULT: year=", GameTime.year, " day=", GameTime.day, " health=", PlayerVitals.health, " minimum_winter_health=", minimum_winter_health, " cold_minutes_without_fuel=", winter_no_fuel_minutes, " winter_gathered=", winter_wood_collected, " winter_burned=", winter_wood_burned)
+		return
 	check(HouseEquipment.has_equipment(HouseEquipment.CELLAR) and HouseEquipment.has_equipment(HouseEquipment.RACK), "Both installations purchased using real barter")
 	check(GameTime.year == 2 and not SurvivalFailure.dead, "Prepared farm survives through first spring")
 	check(first_winter_stock >= 24.0 * 20.0, "Prepared farm enters winter with at least 20 days of food")
-	check(first_winter_wood >= 20, "Prepared farm carries wood into winter")
+	check(first_winter_wood >= WinterPlanning.BUFFER_LOGS_PER_DAY * GameTime.days_per_season, "Prepared farm enters winter with recommended reserve")
+	check(stockpile_used > 0 and is_instance_valid(stockpile), "Winter consumes wood stored in a real crafted chest")
+	check(winter_wood_collected <= Woodlot.WINTER_LIMIT * GameTime.days_per_season, "Winter woodland quota enforced across full season")
+	check(winter_wood_burned > winter_wood_collected, "Heating requires reserves beyond winter collection")
 	check(minimum_winter_health > 0 and dried_count > 0, "Winter uses preservation and living player")
 	check(sleep_count >= 100 and outside_minutes >= 110 * 60, "Regular sleep and real outdoor work time")
 	check(drained_actions > 0 and farm.get_node("UI/ScreenUI/HUD").winter_label.text == "Første vinter overlevd!", "Drainage used and spring milestone shown")
@@ -294,7 +372,7 @@ func prepared_year() -> void:
 	check(VillageLife.live_count() > 0, "Default weather does not make the village inevitably perish")
 	for id in VillageSocial.PROFILES:
 		print("VILLAGE WINTER RESULT: ", id, " ", VillageLife.status_text(id).replace("\n", " | "))
-	print("WINTER RESULT: year=", GameTime.year, " day=", GameTime.day, " health=", PlayerVitals.health, " min_winter_hp=", minimum_winter_health, " wood collected=", harvested_wood, " wood burned=", burned_wood, " dried=", dried_count, " food=", get_food_points())
+	print("WINTER RESULT: year=", GameTime.year, " day=", GameTime.day, " health=", PlayerVitals.health, " min_winter_hp=", minimum_winter_health, " wood collected=", harvested_wood, " wood burned=", burned_wood, " dried=", dried_count, " food=", get_food_points(), " winter_gathered=", winter_wood_collected, " winter_burned=", winter_wood_burned, " from_chest=", stockpile_used, " min_energy=", min_energy)
 
 
 func run_tests() -> void:
@@ -305,6 +383,8 @@ func run_tests() -> void:
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--seed="):
 			test_seed = int(arg.trim_prefix("--seed="))
+		elif arg == "--no-stockpile":
+			no_stockpile = true
 	seed(test_seed)
 	Weather.reset_to_start()
 	await prepared_year()

@@ -18,11 +18,6 @@ var map_location := FarmWorld.FARM
 @onready var year_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/YearLabel
 @onready var time_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/TimeLabel
 @onready var weather_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WeatherLabel
-@onready var wood_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WoodLabel
-@onready var potato_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/PotatoLabel
-@onready var carrot_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/CarrotLabel
-@onready var tool_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/ToolLabel
-@onready var crop_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/CropLabel
 
 
 @onready var health_bar: ProgressBar = $SurvivalPanel/Margin/Vitals/HealthBar
@@ -44,6 +39,9 @@ var map_location := FarmWorld.FARM
 @onready var food_status_label: Label = $SurvivalPanel/Margin/Vitals/FoodStatusLabel
 @onready var food_feedback_timer: Timer = $FoodFeedbackTimer
 @onready var winter_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WinterLabel
+@onready var food_usable_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/FoodUsableLabel
+@onready var food_winter_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/FoodWinterLabel
+@onready var winter_wood_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WinterWoodLabel
 @onready var food_reserve_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/FoodReserveLabel
 @onready var wood_reserve_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WoodReserveLabel
 @onready var save_status_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/SaveStatusLabel
@@ -79,7 +77,6 @@ func _ready() -> void:
 	FoodStorage.storage_changed.connect(update_reserves)
 	GameTime.time_changed.connect(update_time)
 	Weather.weather_changed.connect(update_weather)
-	ToolManager.tool_changed.connect(update_tool)
 	Inventory.selected_slot_changed.connect(update_selected_slot)
 
 	update_inventory()
@@ -88,7 +85,6 @@ func _ready() -> void:
 		Weather.current_weather,
 		Weather.current_temperature
 	)
-	update_tool(ToolManager.get_selected_tool())
 	update_selected_slot(Inventory.selected_slot_index)
 	update_vitals(PlayerVitals.health, PlayerVitals.satiety, PlayerVitals.body_temperature)
 	update_energy()
@@ -178,18 +174,13 @@ func update_wallet() -> void:
 
 
 func update_inventory() -> void:
-	var wood := Inventory.get_amount("wood")
-	var potatoes := Inventory.get_amount("potato")
-	var carrots := Inventory.get_amount("carrot")
-
-	wood_label.text = "Ved: " + str(wood)
-	potato_label.text = "Poteter: " + str(potatoes)
-	carrot_label.text = "Gulrøtter: " + str(carrots)
 	update_selected_slot(Inventory.selected_slot_index)
 	update_reserves()
 
 
 func update_time(_day: int, _hour: int, _minute: int) -> void:
+	if _minute == 0:
+		update_reserves()
 	year_label.text = "År " + str(GameTime.year)
 	var winter_start := GameTime.days_per_season * 3 + 1
 	if GameTime.get_season() == "Vinter":
@@ -220,30 +211,6 @@ func update_weather(weather: String, temperature: float) -> void:
 	)
 
 
-func update_tool(tool: ToolManager.Tool) -> void:
-	match tool:
-		ToolManager.Tool.NONE:
-			tool_label.text = "Verktøy: Ingen"
-
-		ToolManager.Tool.AXE:
-			tool_label.text = "Verktøy: Øks"
-
-		ToolManager.Tool.HOE:
-			tool_label.text = "Verktøy: Hakke"
-
-		ToolManager.Tool.WATERING_CAN:
-			tool_label.text = "Verktøy: Vannkanne"
-
-		ToolManager.Tool.SHOVEL:
-			tool_label.text = "Spade: Drener jord"
-
-		ToolManager.Tool.FISHING_ROD:
-			tool_label.text = "Verktøy: Fiskestang"
-
-		ToolManager.Tool.HUNTING_GEAR:
-			tool_label.text = "Verktøy: Jaktutstyr"
-
-
 func update_selected_slot(_index: int) -> void:
 	var item: ItemData = Inventory.get_selected_item()
 	food_hint_label.text = "F: Spis valgt mat"
@@ -251,12 +218,6 @@ func update_selected_slot(_index: int) -> void:
 		food_hint_label.text = "E ved tent ovn: Tilbered"
 	if item != null and item.is_edible():
 		food_hint_label.text = "F: Spis " + item.display_name.to_lower() + " (+" + str(item.satiety_restore) + ")"
-	if item == null:
-		crop_label.text = "Valgt avling: Ingen"
-		return
-
-	var crop_data: Dictionary = CropManager.get_crop_data_by_item_id(item.item_id)
-	crop_label.text = "Valgt avling: " + (str(crop_data["name"]) if not crop_data.is_empty() else "Ingen")
 
 
 func _on_save_status(message: String, success: bool) -> void:
@@ -273,20 +234,33 @@ func _on_food_action(message: String, success: bool) -> void:
 
 
 func update_reserves() -> void:
-	var food_points := 0.0
+	var lots: Array[Dictionary] = []
 	for slot in Inventory.slots:
-		if slot != null and slot.item.is_edible():
-			food_points += slot.amount * slot.item.satiety_restore
+		WinterPlanning.add_food_lots(lots, slot, ItemData.CARRIED_DECAY)
 	for slot: InventorySlot in FoodStorage.stored.values():
-		if slot.item.is_edible():
-			food_points += slot.amount * slot.item.satiety_restore
+		WinterPlanning.add_food_lots(lots, slot, ItemData.CELLAR_DECAY)
 	for chest in _chests():
 		for slot in chest.slots:
-			if slot != null and slot.item.is_edible():
-				food_points += slot.amount * slot.item.satiety_restore
-	var days := food_points / PlayerVitals.SATIETY_LOSS_PER_DAY
+			WinterPlanning.add_food_lots(lots, slot, ItemData.CARRIED_DECAY)
+	var estimate := WinterPlanning.food_days(lots)
+	var days: float = estimate["before_spoilage"]
+	var usable: float = estimate["usable"]
 	food_reserve_label.text = "Mat totalt: ~%s d (før svinn)" % ("%.1f" % days).replace(".", ",")
 	food_reserve_label.modulate = Color(1.0, 0.76, 0.43) if days < 3.0 else Color.WHITE
+	food_usable_label.text = "Mat etter svinn: ~%s d" % ("%.1f" % usable).replace(".", ",")
+	food_usable_label.modulate = Color(1.0, 0.76, 0.43) if usable < 3.0 or usable + 1.0 < days else Color.WHITE
+	var risk := maxf(days - usable, 0.0)
+	var explanation := "Ingen forventet svinn ved dette forbruket." if risk < 0.05 else "Anslått svinn: ~%s d mat." % ("%.1f" % risk).replace(".", ",")
+	food_usable_label.tooltip_text = explanation + "\nAnslått matdekning fra nå, med eldste mat først. Forutsetter uendret lagringssted og jevnt forbruk. Tar ikke høyde for såkorn, nye avlinger eller bortkastet metthet. Jordkjelleren forlenger holdbarheten, men øker ikke matmengden."
+	if GameTime.get_season() == "Vinter":
+		food_winter_label.text = "Mat ved vinterstart: –"
+		food_winter_label.tooltip_text = "Vinteren har begynt. Se Mat etter svinn for matdekning fra nå."
+		food_winter_label.modulate = Color.WHITE
+	else:
+		var winter_food := WinterPlanning.food_days_at_winter_start(lots, WinterPlanning.days_until_winter_start())
+		food_winter_label.text = "Mat ved vinterstart: ~%s d" % ("%.1f" % winter_food).replace(".", ",")
+		food_winter_label.tooltip_text = "Mat som fremdeles er spiselig ved vinterstart hvis dagens beholdning ikke spises eller flyttes før den tid. Inkluderer sekken, kister og jordkjelleren. Nye avlinger og videre svinn i vinteren er ikke med."
+		food_winter_label.modulate = Color(1.0, 0.76, 0.43) if winter_food < 3.0 and GameTime.get_season() == "Høst" else Color.WHITE
 	update_wood_reserve()
 
 
@@ -305,6 +279,10 @@ func update_wood_reserve() -> void:
 				wood += slot.amount
 	var burn_minutes := wood * HouseClimate.MINUTES_PER_WOOD + HouseClimate.fuel_minutes
 	wood_reserve_label.text = "Fyring totalt: ~%s d" % ("%.1f" % (burn_minutes / 1440.0)).replace(".", ",")
+	var target := WinterPlanning.wood_buffer_target()
+	winter_wood_label.visible = GameTime.get_season() in ["Høst", "Vinter"]
+	winter_wood_label.text = "Vinterved: %d/%d" % [wood, target]
+	winter_wood_label.modulate = Color(0.77, 1.0, 0.77) if wood >= target else Color(1.0, 0.76, 0.43)
 
 
 

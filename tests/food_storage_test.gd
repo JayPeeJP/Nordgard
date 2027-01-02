@@ -76,6 +76,7 @@ func run_tests() -> void:
 	var player := farm.get_node("Player") as CharacterBody2D
 	var station := house.get_node("Interior/FoodStorage") as FoodStorageStation
 	var panel = farm.get_node("UI/ScreenUI/HUD/FoodStoragePanel")
+	var hud = farm.get_node("UI/ScreenUI/HUD")
 	var potato := ItemDatabase.get_item("potato")
 	var carrot := ItemDatabase.get_item("carrot")
 	check(potato.shelf_life_days == 14 and carrot.shelf_life_days == 7, "Distinct configurable shelf lives")
@@ -96,9 +97,14 @@ func run_tests() -> void:
 	check(panel.visible and station.can_use(), "Actual E opens cellar")
 	check(panel.get_global_rect().position.x >= 0 and panel.get_global_rect().end.x <= get_viewport().get_visible_rect().size.x and panel.get_global_rect().position.y >= 0 and panel.get_global_rect().end.y <= get_viewport().get_visible_rect().size.y, "Cellar panel fits viewport")
 	check(panel.deposit_one.disabled, "Tools cannot be deposited")
+	check(panel.empty_label.visible and not panel.food_rows["potato"][0].get_parent().visible, "Empty storage hides empty food rows")
 	await press_key(KEY_5)
 	check(not panel.deposit_one.disabled and "Potet" in panel.selection_label.text, "Hotkey selects food with cellar open")
+	check("14 d" in panel.shelf_life_label.text and "56 d" in panel.shelf_life_label.text, "Selected food previews longer cellar life")
+	var fresh_forecast: String = hud.food_usable_label.text
 	await click_button(panel.deposit_one)
+	check(hud.food_usable_label.text == fresh_forecast and "Ingen forventet svinn" in hud.food_usable_label.tooltip_text, "No projected waste: fresh storage does not create extra food days")
+	check(not panel.empty_label.visible and panel.food_rows["potato"][0].get_parent().visible and "56 d" in panel.status_label.text, "Deposit confirms shelf life and only stored food is listed")
 	check(FoodStorage.get_total() == 1 and Inventory.get_amount("potato") == 6, "Click deposits one potato")
 	if FoodStorage.get_total() != 1:
 		finish()
@@ -118,6 +124,7 @@ func run_tests() -> void:
 	check(not panel.visible, "E closes cellar without reopening")
 	await press_key(KEY_E)
 	check(panel.visible, "Reopen cellar")
+	await check_small_window_and_hud(panel, hud)
 	player.global_position = house.inside_spawn.global_position
 	await get_tree().process_frame
 	check(not panel.visible, "Walking out of reach closes cellar")
@@ -218,6 +225,63 @@ func run_tests() -> void:
 	check(found_fresh_drop, "Legacy ground food gets fresh default")
 	check(SaveManager.save_game(test_path) and SaveManager._read_data(test_path)["version"] == SaveManager.SAVE_VERSION and SaveManager._read_data(test_path + ".bak")["version"] == 6, "Upgrade keeps old save backup")
 	finish()
+
+
+func check_small_window_and_hud(panel, hud) -> void:
+	# Preserve the main storage test's state while exercising the real GUI
+	# against a near-expiry lot and then a list containing every food type.
+	var original_slots := Inventory.slots.duplicate()
+	var original_selected := Inventory.selected_slot_index
+	var original_store := FoodStorage.capture_state()
+	var original_size := get_window().size
+	FoodStorage.restore_state({})
+	Inventory.slots[4] = InventorySlot.new(ItemDatabase.get_item("potato"), 10, [{"amount": 10, "freshness": 5760}])
+	Inventory.slots[5] = null
+	Inventory.select_slot(4)
+	Inventory._notify_inventory_changed()
+	get_window().size = Vector2i(800, 450)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(get_viewport().get_visible_rect().encloses(panel.get_global_rect()), "Cellar fits 800x450")
+	check("4,2" in hud.food_reserve_label.text and "1,0" in hud.food_usable_label.text, "Old carried food predicts real loss")
+	check("1 d" in panel.shelf_life_label.text and "4 d" in panel.shelf_life_label.text, "Old food previews actual remaining life")
+	await click_button(panel.deposit_all)
+	check(FoodStorage.get_total() == 10 and Inventory.get_amount("potato") == 0, "Real deposit moves aged food")
+	check("4,2" in hud.food_reserve_label.text and "4,0" in hud.food_usable_label.text, "Real deposit immediately refreshes HUD forecast")
+	await click_button(panel.food_rows["potato"][2])
+	check(FoodStorage.get_total() == 0 and "1,0" in hud.food_usable_label.text, "Real withdrawal immediately refreshes HUD forecast")
+	# Leave enough inventory capacity for a withdrawal from the last row.
+	for i in range(Inventory.MAX_SLOTS):
+		Inventory.slots[i] = null
+	Inventory._notify_inventory_changed()
+	var all_food := {}
+	var last_id := ""
+	for item_id in ItemDatabase.items:
+		var item := ItemDatabase.get_item(item_id)
+		if item.is_perishable():
+			all_food[item_id] = InventorySlot.new(item, 1).snapshot()
+			last_id = item_id
+	FoodStorage.restore_state(all_food)
+	get_window().size = Vector2i(640, 360)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(get_viewport().get_visible_rect().encloses(panel.get_global_rect()), "Full cellar stays within resized 640x360 viewport")
+	check(panel.get_global_rect().encloses(panel.close_button.get_global_rect()), "Close remains within panel")
+	check(panel.scroll.get_v_scroll_bar().visible, "Long food list has a vertical scrollbar")
+	var bottom_button: Button = panel.food_rows[last_id][1]
+	panel.scroll.ensure_control_visible(bottom_button)
+	await get_tree().process_frame
+	await get_tree().process_frame
+	check(panel.scroll.get_global_rect().encloses(bottom_button.get_global_rect()), "Last row reachable by scrolling")
+	await click_button(bottom_button)
+	check(not FoodStorage.stored.has(last_id) and Inventory.get_amount(last_id) == 1, "Last row can actually withdraw after scrolling")
+	Inventory.slots = original_slots
+	Inventory.select_slot(original_selected)
+	Inventory._notify_inventory_changed()
+	FoodStorage.restore_state(original_store)
+	get_window().size = original_size
+	await get_tree().process_frame
+	await get_tree().process_frame
 
 
 func finish() -> void:

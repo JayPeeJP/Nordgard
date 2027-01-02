@@ -34,6 +34,13 @@ save files unchanged until the player explicitly saves again.
 
 ## Scope and compatibility
 
+Package 9 changes winter gathering quotas and derives food/wood planning
+estimates from existing save state. The format remains version 21. Older
+winter saves may already have gathered up to eight wood; validation keeps
+the original absolute limit of eight and prevents any further gathering
+if the new daily limit has been reached. No stock, XP or progress is lost.
+
+
 Version 21 persists all seven cumulative skill XP totals in the `skills` dictionary.
 Only integer XP from 0 to 1180 for exactly the seven registered skill IDs is
 accepted. Levels and bonuses are derived, never stored separately. Versions

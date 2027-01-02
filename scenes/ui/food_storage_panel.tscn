@@ -18,16 +18,15 @@ shadow_size = 6
 
 [node name="FoodStoragePanel" type="PanelContainer"]
 visible = false
-custom_minimum_size = Vector2(380, 0)
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -200.0
-offset_top = -170.0
-offset_right = 200.0
-offset_bottom = 170.0
+offset_left = -245.0
+offset_top = -230.0
+offset_right = 245.0
+offset_bottom = 230.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("PanelStyle")
@@ -36,43 +35,76 @@ script = ExtResource("1")
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 18
-theme_override_constants/margin_right = 18
-theme_override_constants/margin_top = 16
-theme_override_constants/margin_bottom = 16
+theme_override_constants/margin_left = 12
+theme_override_constants/margin_right = 12
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_bottom = 12
 
 [node name="Content" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Title" type="Label" parent="Margin/Content"]
+[node name="Header" type="HBoxContainer" parent="Margin/Content"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+
+[node name="Title" type="Label" parent="Margin/Content/Header"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 20
 text = "Kjølig matlager"
 
-[node name="Capacity" type="Label" parent="Margin/Content"]
+[node name="Close" type="Button" parent="Margin/Content/Header"]
+layout_mode = 2
+text = "Lukk (Esc)"
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Content"]
+layout_mode = 2
+size_flags_vertical = 3
+follow_focus = true
+horizontal_scroll_mode = 0
+
+[node name="Body" type="VBoxContainer" parent="Margin/Content/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 8
+
+[node name="Capacity" type="Label" parent="Margin/Content/Scroll/Body"]
 layout_mode = 2
 text = "Plass: 0 / 120"
 
-[node name="Selection" type="Label" parent="Margin/Content"]
+[node name="Selection" type="Label" parent="Margin/Content/Scroll/Body"]
 layout_mode = 2
+autowrap_mode = 2
 text = "Velg mat i hurtiglinjen (1–0)"
 
-[node name="Deposit" type="HBoxContainer" parent="Margin/Content"]
+[node name="ShelfLife" type="Label" parent="Margin/Content/Scroll/Body"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.78, 0.9, 0.68, 1)
+autowrap_mode = 2
+text = "Eldste parti: 14 d → 56 d i lager"
+
+[node name="Deposit" type="HBoxContainer" parent="Margin/Content/Scroll/Body"]
 layout_mode = 2
 
-[node name="One" type="Button" parent="Margin/Content/Deposit"]
+[node name="One" type="Button" parent="Margin/Content/Scroll/Body/Deposit"]
 layout_mode = 2
+size_flags_horizontal = 3
 text = "Legg inn 1"
 
-[node name="All" type="Button" parent="Margin/Content/Deposit"]
+[node name="All" type="Button" parent="Margin/Content/Scroll/Body/Deposit"]
 layout_mode = 2
-text = "Legg inn valgt stabel"
+size_flags_horizontal = 3
+text = "Legg inn stabel"
 
-[node name="Separator" type="HSeparator" parent="Margin/Content"]
+[node name="Separator" type="HSeparator" parent="Margin/Content/Scroll/Body"]
 layout_mode = 2
 
-[node name="Rows" type="VBoxContainer" parent="Margin/Content"]
+[node name="Empty" type="Label" parent="Margin/Content/Scroll/Body"]
+layout_mode = 2
+text = "Matlageret er tomt."
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Content/Scroll/Body"]
 layout_mode = 2
 theme_override_constants/separation = 6
 
@@ -80,7 +112,4 @@ theme_override_constants/separation = 6
 layout_mode = 2
 custom_minimum_size = Vector2(0, 20)
 theme_override_font_sizes/font_size = 13
-
-[node name="Close" type="Button" parent="Margin/Content"]
-layout_mode = 2
-text = "Lukk (E / Esc)"
+autowrap_mode = 2
