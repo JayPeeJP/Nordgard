@@ -4,6 +4,8 @@
 [ext_resource type="Texture2D" path="res://assets/items/icons/tree.png" id="2"]
 [ext_resource type="Texture2D" path="res://assets/items/icons/wood.png" id="3"]
 
+[ext_resource type="Script" path="res://scripts/visuals/seasonal_tree.gd" id="4_season"]
+
 [sub_resource type="RectangleShape2D" id="WoodlotCollision"]
 size = Vector2(48, 24)
 
@@ -17,11 +19,13 @@ z_index = 2
 position = Vector2(-28, -16)
 scale = Vector2(0.095, 0.095)
 texture = ExtResource("2")
+script = ExtResource("4_season")
 
 [node name="TreeRight" type="Sprite2D" parent="."]
 position = Vector2(24, -23)
 scale = Vector2(0.11, 0.11)
 texture = ExtResource("2")
+script = ExtResource("4_season")
 
 [node name="Logs" type="Sprite2D" parent="."]
 position = Vector2(0, 16)

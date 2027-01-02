@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://ca511mb82ohuq" path="res://scripts/objects/tree.gd" id="1_5qchx"]
 [ext_resource type="Texture2D" uid="uid://yhmfblsc63kc" path="res://assets/items/icons/tree.png" id="2_5qchx"]
 
+[ext_resource type="Script" path="res://scripts/visuals/seasonal_tree.gd" id="3_season"]
+
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_hfo5h"]
 size = Vector2(23, 28)
 
@@ -13,6 +15,7 @@ script = ExtResource("1_5qchx")
 [node name="Sprite2D" type="Sprite2D" parent="." unique_id=703415867]
 scale = Vector2(0.1, 0.1)
 texture = ExtResource("2_5qchx")
+script = ExtResource("3_season")
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=2031618338]
 position = Vector2(-0.5, 25)

@@ -108,6 +108,7 @@ func restore_location(map_id: String, local_position: Vector2) -> void:
 
 func _apply_view() -> void:
 	map_camera.position = map_origin(location)
+	$Atmosphere.position = map_origin(location)
 	map_camera.make_current()
 	map_camera.force_update_scroll()
 	hud.call("update_map", location)

@@ -5,6 +5,10 @@ extends StaticBody2D
 
 
 func _ready() -> void:
-	$Roof.color = roof_color
-	$RoofLight.color = roof_color.lightened(0.13)
+	$CabinArt.roof_tint = roof_color
+	if building_name == "Smedje":
+		$CabinArt.wall_tint = Color("#8b5b3f")
+	elif building_name == "Grendehus":
+		$CabinArt.wall_tint = Color("#746654")
+	$CabinArt.queue_redraw()
 	$Sign.text = building_name

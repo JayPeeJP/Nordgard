@@ -9,45 +9,16 @@
 [ext_resource type="Resource" path="res://data/residents/olav.tres" id="6"]
 [ext_resource type="Resource" path="res://data/residents/sigrid.tres" id="7"]
 
+[ext_resource type="PackedScene" path="res://scenes/world/terrain/village_terrain.tscn" id="8_terrain"]
+
+[ext_resource type="Script" path="res://scripts/visuals/seasonal_tree.gd" id="9_season"]
+
 [sub_resource type="CircleShape2D" id="WellShape"]
 radius = 23.0
 
 [node name="Village" type="Node2D"]
 
-[node name="Meadow" type="Polygon2D" parent="."]
-z_index = -5
-polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 648, 0, 648)
-color = Color(0.29, 0.38, 0.24, 1)
-
-[node name="MeadowShade" type="Polygon2D" parent="."]
-z_index = -4
-polygon = PackedVector2Array(0, 0, 1152, 0, 1152, 106, 961, 91, 782, 120, 563, 91, 370, 128, 178, 90, 0, 130)
-color = Color(0.25, 0.33, 0.21, 1)
-
-[node name="SquareBorder" type="Polygon2D" parent="."]
-z_index = -3
-polygon = PackedVector2Array(416, 273, 740, 270, 800, 348, 760, 465, 631, 514, 409, 469, 370, 375)
-color = Color(0.45, 0.37, 0.25, 1)
-
-[node name="Square" type="Polygon2D" parent="."]
-z_index = -2
-polygon = PackedVector2Array(425, 282, 731, 280, 789, 348, 750, 455, 631, 504, 417, 459, 381, 375)
-color = Color(0.59, 0.50, 0.34, 1)
-
-[node name="WestPath" type="Polygon2D" parent="."]
-z_index = -2
-polygon = PackedVector2Array(0, 466, 275, 466, 381, 375, 425, 405, 305, 512, 0, 512)
-color = Color(0.59, 0.50, 0.34, 1)
-
-[node name="NorthPath" type="Polygon2D" parent="."]
-z_index = -2
-polygon = PackedVector2Array(550, 0, 602, 0, 615, 282, 543, 282)
-color = Color(0.59, 0.50, 0.34, 1)
-
-[node name="EastPath" type="Polygon2D" parent="."]
-z_index = -2
-polygon = PackedVector2Array(740, 313, 1152, 304, 1152, 353, 789, 365)
-color = Color(0.59, 0.50, 0.34, 1)
+[node name="Terrain" parent="." instance=ExtResource("8_terrain")]
 
 [node name="TradingHouse" parent="." instance=ExtResource("1")]
 position = Vector2(390, 174)
@@ -95,16 +66,19 @@ shape = SubResource("WellShape")
 position = Vector2(244, 151)
 scale = Vector2(0.12, 0.12)
 texture = ExtResource("3")
+script = ExtResource("9_season")
 
 [node name="TreeEast" type="Sprite2D" parent="."]
 position = Vector2(913, 408)
 scale = Vector2(0.12, 0.12)
 texture = ExtResource("3")
+script = ExtResource("9_season")
 
 [node name="TreeSouth" type="Sprite2D" parent="."]
 position = Vector2(728, 529)
 scale = Vector2(0.11, 0.11)
 texture = ExtResource("3")
+script = ExtResource("9_season")
 
 [node name="FarmGate" parent="." instance=ExtResource("2")]
 position = Vector2(278, 482)

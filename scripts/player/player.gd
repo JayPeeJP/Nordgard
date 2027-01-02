@@ -3,11 +3,44 @@ extends CharacterBody2D
 @export var speed: float = 200.0
 
 @onready var interaction_area: Area2D = $InteractionArea
+@onready var sprite: Sprite2D = $Sprite2D
+var step_phase := 0.0
+var facing_frame := 0
+var walking_visual := false
+var sprite_rest_position := Vector2.ZERO
+var sprite_rest_rotation := 0.0
 
 
-func _physics_process(_delta: float) -> void:
+func _ready() -> void:
+	sprite_rest_position = sprite.position
+	sprite_rest_rotation = sprite.rotation
+	sprite.frame = facing_frame
+
+
+func update_movement_visual(direction: Vector2, moving: bool, delta: float) -> void:
+	if direction != Vector2.ZERO:
+		if absf(direction.x) > absf(direction.y):
+			facing_frame = 1 if direction.x > 0.0 else 2
+		else:
+			facing_frame = 0 if direction.y > 0.0 else 3
+	sprite.frame = facing_frame
+	walking_visual = moving
+	# The original user artwork has four standing frames, not separate
+	# articulated walk cycles. Apply a modest planted-foot bob/sway.
+	if moving:
+		step_phase = fposmod(step_phase + delta * 15.0, TAU)
+		sprite.position = sprite_rest_position + Vector2(0, -absf(sin(step_phase)) * 2.8)
+		sprite.rotation = sprite_rest_rotation + sin(step_phase) * 0.038
+	else:
+		step_phase = 0.0
+		sprite.position = sprite_rest_position
+		sprite.rotation = sprite_rest_rotation
+
+
+func _physics_process(delta: float) -> void:
 	if SurvivalFailure.dead or PlayerRest.is_resting():
 		velocity = Vector2.ZERO
+		update_movement_visual(Vector2.ZERO, false, delta)
 		return
 	var direction := Input.get_vector(
 		"move_left",
@@ -16,11 +49,13 @@ func _physics_process(_delta: float) -> void:
 		"move_down"
 	)
 
+	var before := global_position
 	velocity = direction * speed * PlayerRest.get_speed_multiplier()
 	move_and_slide()
 	var world := get_parent() as FarmWorld
 	if world != null:
 		world.constrain_player()
+	update_movement_visual(direction, global_position.distance_squared_to(before) > 0.0001, delta)
 
 
 func _unhandled_input(event: InputEvent) -> void:

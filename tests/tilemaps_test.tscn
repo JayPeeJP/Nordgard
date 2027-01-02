@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://tests/tilemaps_test.gd" id="1"]
+
+[node name="TilemapsTest" type="Node"]
+script = ExtResource("1")
