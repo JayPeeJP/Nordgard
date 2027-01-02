@@ -30,23 +30,3 @@ func print_crop_status() -> void:
 		" | Stadie: ",
 		State.keys()[state]
 	)
-
-
-func update_visual() -> void:
-	match state:
-		State.PLANTED:
-			modulate = Color(0.45, 0.30, 0.15)
-		State.SPROUT:
-			modulate = Color(0.60, 0.80, 0.35)
-		State.YOUNG:
-			modulate = Color(0.40, 0.75, 0.25)
-		State.MATURE:
-			modulate = Color(0.25, 0.65, 0.20)
-		State.READY:
-			modulate = Color(0.90, 0.65, 0.20)
-		State.OVERRIPE:
-			modulate = Color(0.65, 0.45, 0.15)
-		State.ROTTEN:
-			modulate = Color(0.25, 0.18, 0.08)
-		State.DEAD:
-			modulate = Color(0.15, 0.12, 0.08)

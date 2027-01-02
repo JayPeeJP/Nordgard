@@ -80,7 +80,100 @@ func print_crop_status() -> void:
 
 
 func update_visual() -> void:
-	pass
+	queue_redraw()
+
+
+# Draw each crop in the existing 39 x 38 plot footprint, so art never
+# changes collision or harvest reach. Geometry and palette are original.
+func _draw() -> void:
+	var base := Vector2(0, 10)
+	var dying := state == State.DEAD or state == State.ROTTEN
+	var overripe := state == State.OVERRIPE
+	var ready := state == State.READY
+	if state == State.PLANTED:
+		for x in [-8, 0, 8]:
+			draw_circle(base + Vector2(x, -4), 3, Color("#513924"), true)
+			draw_circle(base + Vector2(x, -5), 1.6, Color("#bd9261"), true)
+		return
+	var growth := 0.40 if state == State.SPROUT else (0.68 if state == State.YOUNG else 1.0)
+	var green := Color("#548646").lerp(Color("#a19a49"), 1.0 - clampf(crop_health / 100.0, 0.0, 1.0))
+	if overripe:
+		green = Color("#9e8743")
+	elif dying:
+		green = Color("#746044") if state == State.DEAD else Color("#665039")
+	draw_circle(base - Vector2(0, 3), 11.0 * growth, Color("#3b3225aa"), true)
+	if harvest_item_id == "oats":
+		_draw_oats(base, growth, green, ready or overripe, dying)
+	elif harvest_item_id == "carrot":
+		_draw_carrot(base, growth, green, ready or overripe, dying)
+	else:
+		_draw_potato(base, growth, green, ready or overripe, dying)
+	# A small gold seed-shaped marker is consistently readable as ready;
+	# overripe is amber, dead/rotten have no harvest marker.
+	if ready or overripe:
+		var tint := Color("#f4d37a") if ready else Color("#c68b45")
+		draw_colored_polygon(PackedVector2Array([Vector2(14, -19), Vector2(18, -15), Vector2(14, -11), Vector2(10, -15)]), Color("#392e25"))
+		draw_colored_polygon(PackedVector2Array([Vector2(14, -18), Vector2(17, -15), Vector2(14, -12), Vector2(11, -15)]), tint)
+	if state == State.ROTTEN:
+		for x in [-8, 7]:
+			draw_circle(base + Vector2(x, 1), 2.8, Color("#42352b"), true)
+
+
+func _leaf(root: Vector2, tip: Vector2, width: float, tint: Color) -> void:
+	var side := (tip - root).normalized().orthogonal() * width
+	var middle := root.lerp(tip, 0.54)
+	draw_colored_polygon(PackedVector2Array([root, middle + side, tip, middle - side]), tint.darkened(0.26))
+	draw_colored_polygon(PackedVector2Array([root, middle + side * 0.82, tip, middle]), tint.lightened(0.16))
+	draw_line(root, tip, tint.darkened(0.12), 1.0, true)
+
+
+func _draw_potato(base: Vector2, growth: float, tint: Color, ripe: bool, dying: bool) -> void:
+	if ripe or dying:
+		for offset in [Vector2(-9, -1), Vector2(2, 3), Vector2(10, -2)]:
+			draw_circle(base + offset, 4.2, Color("#694b32"), true)
+			draw_circle(base + offset - Vector2(0, 1), 3.3, Color("#b28c59") if not dying else Color("#6c4f36"), true)
+	for i in range(5):
+		var root := base + Vector2((i - 2) * 2.1, -2)
+		var tip := root + Vector2((i - 2) * 6, -20 + absf(i - 2) * 3) * growth
+		if dying:
+			tip.y = root.y - 6.0 - i % 2 * 3
+		draw_line(root, tip, tint.darkened(0.24), 1.7, true)
+		_leaf(root, tip, 5.0 * growth, tint)
+		if growth == 1.0 and not ripe and not dying and i % 2 == 0:
+			draw_circle(tip, 2.1, Color("#d8c8df"), true)
+			draw_circle(tip, 0.8, Color("#ead184"), true)
+
+
+func _draw_carrot(base: Vector2, growth: float, tint: Color, ripe: bool, dying: bool) -> void:
+	for i in range(3):
+		var root := base + Vector2((i - 1) * 9, 0)
+		if ripe or dying:
+			var orange := Color("#ad6741") if dying else Color("#e5a053")
+			draw_colored_polygon(PackedVector2Array([root + Vector2(-4, -4), root + Vector2(4, -4), root + Vector2(0, 7)]), orange.darkened(0.15))
+			draw_line(root + Vector2(-2, -3), root + Vector2(-1, 3), orange.lightened(0.17), 1.2, true)
+		for j in range(3):
+			var tip := root + Vector2((j - 1) * 6, -22 + absf(j - 1) * 5) * growth
+			if dying:
+				tip.y = root.y - 4 - j % 2 * 4
+			_leaf(root, tip, 2.8 * growth, tint)
+			_leaf(root.lerp(tip, 0.45), tip + Vector2(4, 2), 1.9 * growth, tint)
+
+
+func _draw_oats(base: Vector2, growth: float, tint: Color, ripe: bool, dying: bool) -> void:
+	var grain := Color("#d6b76c") if ripe else tint.lightened(0.21)
+	if dying:
+		grain = tint.darkened(0.16)
+	for i in range(5):
+		var root := base + Vector2((i - 2) * 4.4, 0)
+		var tip := root + Vector2((i - 2) * 2.2, -26 + absf(i - 2) * 2) * growth
+		if dying:
+			tip = root + Vector2((i - 2) * 5, -9)
+		draw_line(root, tip, tint, 1.8, true)
+		_leaf(root.lerp(tip, 0.35), root.lerp(tip, 0.65) + Vector2(-5, 0), 1.8, tint)
+		if growth == 1.0:
+			for j in range(3):
+				var ear := tip + Vector2(-2 if j % 2 else 2, j * 3)
+				draw_circle(ear, 1.9, grain, true)
 
 
 func get_crop_age() -> int:

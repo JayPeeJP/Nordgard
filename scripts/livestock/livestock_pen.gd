@@ -327,14 +327,28 @@ func _draw() -> void:
 	var dark := Color("#3c2b20")
 	var wall := Color("#b2844a")
 	var roof := Color("#715044") if not insulated else Color("#415d59")
+	draw_rect(Rect2(box.position + Vector2(3, 4), box.size), Color("#27392c66"))
 	draw_rect(box, dark)
 	draw_rect(box.grow(-3), wall)
 	var roof_bottom := -size.y * 0.03
-	draw_colored_polygon(PackedVector2Array([Vector2(-size.x / 2.0, roof_bottom), Vector2(0, -size.y / 2.0 - 4), Vector2(size.x / 2.0, roof_bottom)]), roof)
+	for y in range(ceili(roof_bottom) + 3, floori(size.y / 2.0), 7):
+		draw_line(Vector2(box.position.x + 3, y), Vector2(box.end.x - 3, y), wall.darkened(0.24), 1.2)
+	var triangle := PackedVector2Array([Vector2(-size.x / 2.0, roof_bottom), Vector2(0, -size.y / 2.0 - 4), Vector2(size.x / 2.0, roof_bottom)])
+	draw_colored_polygon(triangle, roof)
+	draw_colored_polygon(PackedVector2Array([triangle[0], triangle[1], Vector2(0, roof_bottom)]), roof.lightened(0.15))
+	for y in range(ceili(-size.y / 2.0), floori(roof_bottom), 6):
+		var span := (y - triangle[1].y) / (roof_bottom - triangle[1].y) * size.x * 0.5
+		draw_line(Vector2(-span, y), Vector2(span, y), roof.darkened(0.25), 1.3)
+	if GameTime.get_season() == "Vinter":
+		draw_colored_polygon(PackedVector2Array([triangle[1], Vector2(-size.x * 0.38, roof_bottom - 3), Vector2(-size.x * 0.15, roof_bottom - 8), Vector2(size.x * 0.15, roof_bottom - 5), Vector2(size.x * 0.38, roof_bottom - 3)]), Color("#dce6df"))
 	draw_line(Vector2(-size.x / 2.0, roof_bottom), Vector2(size.x / 2.0, roof_bottom), dark, 3.0)
 	draw_rect(Rect2(-size.x * 0.13, roof_bottom + 2, size.x * 0.26, size.y * 0.43), dark)
-	draw_rect(Rect2(-size.x * 0.42, roof_bottom + 4, size.x * 0.19, size.y * 0.18), Color("#cfbc83"))
-	draw_rect(Rect2(size.x * 0.23, roof_bottom + 4, size.x * 0.19, size.y * 0.18), Color("#cfbc83"))
+	draw_rect(Rect2(-size.x * 0.10, roof_bottom + 5, size.x * 0.20, size.y * 0.37), wall.darkened(0.25))
+	for x in [-0.42, 0.23]:
+		var frame := Rect2(size.x * x, roof_bottom + 4, size.x * 0.19, size.y * 0.18)
+		draw_rect(frame, dark)
+		draw_rect(frame.grow(-2), Color("#cfbc83"))
+		draw_line(Vector2(frame.get_center().x, frame.position.y), Vector2(frame.get_center().x, frame.end.y), dark, 1.5)
 	if insulated:
 		draw_line(Vector2(-size.x / 2.0 + 4, size.y / 2.0 - 5), Vector2(size.x / 2.0 - 4, size.y / 2.0 - 5), Color("#e4dca2"), 3)
 	var texture := HEN_TEXTURE if species_id() == "hen" else SHEEP_TEXTURE
