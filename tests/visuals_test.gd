@@ -36,7 +36,7 @@ func run_tests() -> void:
 	get_tree().root.add_child(world)
 	get_tree().current_scene = world
 	await get_tree().process_frame
-	var farm_terrain: SeasonalTerrain = world.get_node("Ground")
+	var farm_terrain: SeasonalTerrain = world.get_node("Terrain")
 	var village_terrain: SeasonalTerrain = world.get_node("Village/Terrain")
 	var wild_terrain: SeasonalTerrain = world.get_node("Wilderness/Terrain")
 	var house_art: CabinArt = world.get_node("House/Exterior/CabinArt")
@@ -56,14 +56,14 @@ func run_tests() -> void:
 		check(house_art.rendered_season == season and village_art.rendered_season == season, "Buildings refresh " + season)
 		check(tree.rendered_season == season and (tree.texture == null) == (season == "Vinter"), "Existing tree art transforms for " + season)
 	# Same two seed calls prove decorative drawing does not advance the
-	# simulation's global random stream. Terrain exclusively uses local RNG.
+	# simulation's global random stream. Runtime TileSet swapping does not use RNG.
 	seed(8431)
 	var expected := randi()
 	seed(8431)
 	set_calendar(1, 12)
 	await get_tree().process_frame
 	await get_tree().process_frame
-	check(randi() == expected, "Redraw leaves simulation RNG unchanged")
+	check(randi() == expected, "TileSet swap leaves simulation RNG unchanged")
 	set_weather("Klart")
 	check(atmosphere.light_tint == Color.WHITE and atmosphere.precipitation_count == 0, "Clear daylight")
 	set_calendar(1, 0)

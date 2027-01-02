@@ -9,7 +9,7 @@
 [ext_resource type="Resource" path="res://data/residents/olav.tres" id="6"]
 [ext_resource type="Resource" path="res://data/residents/sigrid.tres" id="7"]
 
-[ext_resource type="Script" path="res://scripts/visuals/seasonal_terrain.gd" id="8_terrain"]
+[ext_resource type="PackedScene" path="res://scenes/world/terrain/village_terrain.tscn" id="8_terrain"]
 
 [ext_resource type="Script" path="res://scripts/visuals/seasonal_tree.gd" id="9_season"]
 
@@ -18,10 +18,7 @@ radius = 23.0
 
 [node name="Village" type="Node2D"]
 
-[node name="Terrain" type="Node2D" parent="."]
-z_index = -10
-script = ExtResource("8_terrain")
-map_kind = "village"
+[node name="Terrain" parent="." instance=ExtResource("8_terrain")]
 
 [node name="TradingHouse" parent="." instance=ExtResource("1")]
 position = Vector2(390, 174)

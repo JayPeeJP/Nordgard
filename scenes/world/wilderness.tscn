@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/world/wilderness_map.gd" id="1"]
-[ext_resource type="Script" path="res://scripts/world/wilderness_terrain.gd" id="2"]
+[ext_resource type="PackedScene" path="res://scenes/world/terrain/wilderness_terrain.tscn" id="2"]
 [ext_resource type="Script" path="res://scripts/world/wild_site.gd" id="3"]
 [ext_resource type="PackedScene" path="res://scenes/objects/travel_gate.tscn" id="4"]
 [ext_resource type="Texture2D" path="res://assets/items/icons/wild_berries.png" id="5"]
@@ -16,9 +16,7 @@ size = Vector2(44, 24)
 [node name="Wilderness" type="Node2D"]
 script = ExtResource("1")
 
-[node name="Terrain" type="Node2D" parent="."]
-z_index = -10
-script = ExtResource("2")
+[node name="Terrain" parent="." instance=ExtResource("2")]
 
 [node name="FarmGate" parent="." instance=ExtResource("4")]
 position = Vector2(281, 330)

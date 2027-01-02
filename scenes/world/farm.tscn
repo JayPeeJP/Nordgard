@@ -21,7 +21,7 @@
 
 [ext_resource type="Script" path="res://scripts/livestock/livestock_market.gd" id="15_livestock"]
 
-[ext_resource type="Script" path="res://scripts/visuals/seasonal_terrain.gd" id="16_terrain"]
+[ext_resource type="PackedScene" path="res://scenes/world/terrain/farm_terrain.tscn" id="16_terrain"]
 
 [ext_resource type="Script" path="res://scripts/visuals/world_atmosphere.gd" id="17_atmosphere"]
 
@@ -32,9 +32,7 @@ metadata/_edit_vertical_guides_ = [576.0]
 [node name="Player" parent="." unique_id=749195724 instance=ExtResource("1_krvku")]
 position = Vector2(62, 57)
 
-[node name="Ground" type="Node2D" parent="." unique_id=975351349]
-z_index = -10
-script = ExtResource("16_terrain")
+[node name="Terrain" parent="." unique_id=975351349 instance=ExtResource("16_terrain")]
 
 [node name="Tree" parent="." unique_id=461559356 instance=ExtResource("4_hfo5h")]
 position = Vector2(309, 104)

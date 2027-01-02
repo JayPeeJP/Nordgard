@@ -6,13 +6,12 @@ eksisterende spritefilene, inkludert spillerfiguren, beholdes.
 
 ## Endringer
 
-- `scripts/visuals/seasonal_terrain.gd`: egne underlag for gård, bygd
-  og utmark, med stier, åkerkant, torg, vann, skogdetaljer og fire
-  paletter. I vinteren blir bakken snødekt og vannet får isfarger,
-  men innsjøen er fortsatt ikke et nytt gangbart område. Dekorative
-  planter ved siden av de interaktive objektene har ingen kollisjon.
-  Mønsteret er deterministisk fra lokal RNG; det trekker ikke fra
-  spillets vær- eller høste-RNG.
+- Gård, bygd og utmark bruker redigerbare TileMapLayer-scener og
+  gjenbrukbare originale 32 × 32-pikslers TileSets med fire sesongatlas.
+  Stier, vann og åker har automatiske terrengoverganger. Sesongskiftet
+  bytter bare TileSet, aldri de malte cellekoordinatene. Alle terrenglag
+  er visuelle; objektkollisjoner og innsjøens eksisterende kollisjon
+  beholdes. Se [TileSets og kartredigering](tilesets.md).
 - De eksisterende løvtrærne får høsttoner, vårlys og bare grener med
   snø om vinteren. Vedskog, trær og bygda bruker samme visuelle system.
 - Spillerfiguren bruker de eksisterende fire spritesheet-rutene
@@ -44,9 +43,10 @@ uendret. Nye lyskilder er visuelle, ikke nye varmekilder. Grafikken er
 tegnet i de eksisterende faste kartkoordinatene og innfører ikke en
 ny kamerazoom eller større kart.
 
-Ingen nye binære grafikkressurser eller tredjepartspakker kreves.
-Skriptene tegner ved sesongendring og etter lastet kalender.
-Nedbør animeres bare når den er aktiv.
+De fire nye PNG-atlasene er originale og ligger i repoet. Ingen
+tredjepartspakker kreves for å spille eller redigere kart i Godot.
+Sesonggrafikken oppdateres også etter lastet kalender. Nedbør
+animeres bare når den er aktiv.
 
 ## Sjekk i Godot
 
