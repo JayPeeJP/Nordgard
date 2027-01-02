@@ -11,7 +11,7 @@
 
 [ext_resource type="PackedScene" path="res://scenes/objects/bed_station.tscn" id="7"]
 
-[ext_resource type="Script" path="res://scripts/visuals/cabin_art.gd" id="8_art"]
+[ext_resource type="PackedScene" path="res://scenes/world/buildings/cabin_exterior.tscn" id="8_art"]
 
 [ext_resource type="Script" path="res://scripts/visuals/interior_detail.gd" id="9_detail"]
 
@@ -35,8 +35,7 @@ script = ExtResource("1")
 [node name="Interior" type="Node2D" parent="."]
 visible = false
 
-[node name="CabinArt" type="Node2D" parent="Exterior"]
-script = ExtResource("8_art")
+[node name="CabinArt" parent="Exterior" instance=ExtResource("8_art")]
 heated_house = true
 
 [node name="FloorBorder" type="Polygon2D" parent="Interior"]

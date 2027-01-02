@@ -4,6 +4,9 @@ Terreng er nå et gjenbrukbart, editor-redigerbart system, ikke en tegning
 som genereres på nytt når spillet starter. Gård, bygd og utmark deler
 samme originale 32 × 32-pikslers atlasoppsett.
 
+For det separate modulære fasadesettet på 88 bygningstiles, se
+[Modulære bygninger](building-tiles.md).
+
 ## Rediger et kart i Godot
 
 Åpne ønsket **terrengscene** direkte fra FileSystem-panelet (ikke
