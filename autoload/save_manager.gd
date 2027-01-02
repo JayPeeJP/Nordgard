@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 19
+const SAVE_VERSION := 20
+const ECONOMY_SAVE_VERSION := 20
 const STORAGE_SAVE_VERSION := 19
 const LIVESTOCK_SAVE_VERSION := 18
 const WILDERNESS_SAVE_VERSION := 17
@@ -202,6 +203,7 @@ func start_new_game() -> bool:
 	HouseEquipment.restore_state({})
 	VillageSocial.reset_to_start()
 	VillageLife.reset_to_start()
+	VillageEconomy.reset_to_start()
 	HouseClimate.restore_state(HouseClimate.default_state(Weather.current_temperature))
 	PlayerVitals.restore_state(PlayerVitals.default_state())
 	PlayerRest.restore_state(PlayerRest.default_state())
@@ -277,7 +279,8 @@ func capture_state(farm: Node) -> Dictionary:
 		"livestock_market": farm.get_node("LivestockMarket").capture_state(),
 		"world_items": items,
 		"village_social": VillageSocial.capture_state(),
-		"village_life": VillageLife.capture_state()
+		"village_life": VillageLife.capture_state(),
+		"economy": VillageEconomy.capture_state()
 	}
 
 
@@ -290,7 +293,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == LIVESTOCK_SAVE_VERSION or version == WILDERNESS_SAVE_VERSION or version == CONSTRUCTION_SAVE_VERSION or version == EQUIPMENT_SAVE_VERSION or version == LIFE_SAVE_VERSION or version == SOCIAL_SAVE_VERSION or version == LOCATION_SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == STORAGE_SAVE_VERSION or version == LIVESTOCK_SAVE_VERSION or version == WILDERNESS_SAVE_VERSION or version == CONSTRUCTION_SAVE_VERSION or version == EQUIPMENT_SAVE_VERSION or version == LIFE_SAVE_VERSION or version == SOCIAL_SAVE_VERSION or version == LOCATION_SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -373,7 +376,21 @@ func _valid_rest(data: Dictionary, template: Node) -> bool:
 	return vitals["health"] > 0.0 and vitals["satiety"] > 0.0 and vitals["body_temperature"] > 33.0 and vitals["body_temperature"] < 40.0
 
 
-func _valid_village_social(value: Variant, total_day: int) -> bool:
+func _valid_economy(value: Variant, total_day: int) -> bool:
+	if not value is Dictionary or not _integer(value.get("wallet"), 0, VillageEconomy.MAX_WALLET) or not _integer(value.get("last_export_day"), 0, total_day):
+		return false
+	if int(value["last_export_day"]) % VillageEconomy.EXPORT_INTERVAL != 0:
+		return false
+	var purses = value.get("purses")
+	if not purses is Dictionary or purses.size() != VillageEconomy.START_PURSES.size():
+		return false
+	for id in VillageEconomy.START_PURSES:
+		if not _integer(purses.get(id), 0, VillageEconomy.MAX_PURSE):
+			return false
+	return true
+
+
+func _valid_village_social(value: Variant, total_day: int, version: int) -> bool:
 	if not value is Dictionary or value.size() != VillageSocial.PROFILES.size():
 		return false
 	for id in VillageSocial.PROFILES:
@@ -384,11 +401,12 @@ func _valid_village_social(value: Variant, total_day: int) -> bool:
 			if not _integer(entry.get(field), 0, total_day):
 				return false
 		var stock = entry.get("stock")
-		if not stock is Dictionary or stock.size() > VillageSocial.STOCK_GOODS.size():
+		var allowed := VillageSocial.STOCK_GOODS if version >= ECONOMY_SAVE_VERSION else VillageSocial.LEGACY_STOCK_GOODS
+		if not stock is Dictionary or stock.size() > allowed.size():
 			return false
 		for item_id in stock:
 			var slot = stock[item_id]
-			if item_id not in VillageSocial.STOCK_GOODS or not slot is Dictionary or slot.get("item_id") != item_id or not _integer(slot.get("amount"), 1, VillageSocial.STOCK_LIMIT):
+			if item_id not in allowed or not slot is Dictionary or slot.get("item_id") != item_id or not _integer(slot.get("amount"), 1, VillageSocial.STOCK_LIMIT):
 				return false
 			if not _valid_batches(slot, _item(item_id)):
 				return false
@@ -497,7 +515,7 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 		if int(woodlot["day"]) not in [0, total] or (int(woodlot["day"]) == 0) != (int(woodlot["collected"]) == 0):
 			return false
 
-	if data["version"] >= SOCIAL_SAVE_VERSION and not _valid_village_social(data.get("village_social"), total):
+	if data["version"] >= SOCIAL_SAVE_VERSION and not _valid_village_social(data.get("village_social"), total, int(data["version"])):
 		return false
 	if data["version"] >= LIFE_SAVE_VERSION and not _valid_village_life(data.get("village_life"), total):
 		return false
@@ -581,6 +599,8 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 	if data["version"] >= WILDERNESS_SAVE_VERSION and not _valid_wilderness(data.get("wilderness"), total, int(data["version"])):
 		return false
 	if data["version"] >= LIVESTOCK_SAVE_VERSION and not _valid_livestock_market(data.get("livestock_market"), total):
+		return false
+	if data["version"] >= ECONOMY_SAVE_VERSION and not _valid_economy(data.get("economy"), total):
 		return false
 	var items: Array = data["world_items"]
 	if items.size() > 10000:
@@ -764,6 +784,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	FoodPreservation.restore_state(data["food_preservation"] if data["version"] >= PRESERVATION_SAVE_VERSION else {})
 	VillageSocial.restore_state(data["village_social"] if data["version"] >= SOCIAL_SAVE_VERSION else {})
 	VillageLife.restore_state(data["village_life"] if data["version"] >= LIFE_SAVE_VERSION else {})
+	VillageEconomy.restore_state(data["economy"] if data["version"] >= ECONOMY_SAVE_VERSION else {})
 
 	var player := farm.get_node("Player") as CharacterBody2D
 	var house := farm.get_node("House") as FarmHouse

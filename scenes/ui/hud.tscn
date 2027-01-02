@@ -102,6 +102,12 @@ theme_override_font_sizes/font_size = 13
 tooltip_text = "Ved i hurtiglinjen, kister og ovnens gjenværende brenntid. Kontinuerlig fyring, uten ved til reparasjoner."
 text = "Fyring totalt: ~0,0 d"
 
+[node name="WalletLabel" type="Label" parent="InventoryPanel/MarginContainer/VBoxContainer"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 13
+theme_override_colors/font_color = Color(0.95, 0.83, 0.53, 1)
+text = "Skilling: 0"
+
 [node name="VillageButton" type="Button" parent="InventoryPanel/MarginContainer/VBoxContainer"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 13
