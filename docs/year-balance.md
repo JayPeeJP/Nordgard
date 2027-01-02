@@ -17,6 +17,9 @@ ikke en ubetinget minimumsmengde eller en garanti for å overleve.
 Spilleren kan fyre mindre, handle ved eller finne andre strategier.
 
 HUD viser «Mat etter svinn» i tillegg til opprinnelig totalreserve.
+Enkeltvarene og valgt verktøy/avling vises bare i hurtiglinjen; de
+dupliserte ressursfeltene er fjernet fra HUD. Spadehjelpen for drenering
+ligger i verktøyets tooltip.
 Anslaget beregnes fra de faktiske matpartiene i hurtiglinjen, kister og
 jordkjeller, gitt dagens holdbarhet og 24 metthetspoeng per spilldag.
 Mat med kortest gjenværende holdbarhet spises først i beregningen.

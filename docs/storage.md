@@ -22,8 +22,7 @@ provided for free. Additional chests can be built as needed.
   the player is away. The purchased cellar remains a better option for
   perishable food. Exact freshness lots are transferred oldest-first; mixed
   batches are not reset or averaged.
-- HUD total food and heating reserves include all built chests; the numbered
-  carried-item labels still refer to the hotbar. Estimates do not guarantee
+- HUD total food and heating reserves include all built chests; individual item quantities and selected tool/crop are shown in the hotbar only. Estimates do not guarantee
   food remains fresh throughout that period.
 
 Save version 19 writes the chest slot array inside each construction entry,

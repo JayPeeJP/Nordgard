@@ -18,11 +18,6 @@ var map_location := FarmWorld.FARM
 @onready var year_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/YearLabel
 @onready var time_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/TimeLabel
 @onready var weather_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WeatherLabel
-@onready var wood_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/WoodLabel
-@onready var potato_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/PotatoLabel
-@onready var carrot_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/CarrotLabel
-@onready var tool_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/ToolLabel
-@onready var crop_label: Label = $InventoryPanel/MarginContainer/VBoxContainer/CropLabel
 
 
 @onready var health_bar: ProgressBar = $SurvivalPanel/Margin/Vitals/HealthBar
@@ -81,7 +76,6 @@ func _ready() -> void:
 	FoodStorage.storage_changed.connect(update_reserves)
 	GameTime.time_changed.connect(update_time)
 	Weather.weather_changed.connect(update_weather)
-	ToolManager.tool_changed.connect(update_tool)
 	Inventory.selected_slot_changed.connect(update_selected_slot)
 
 	update_inventory()
@@ -90,7 +84,6 @@ func _ready() -> void:
 		Weather.current_weather,
 		Weather.current_temperature
 	)
-	update_tool(ToolManager.get_selected_tool())
 	update_selected_slot(Inventory.selected_slot_index)
 	update_vitals(PlayerVitals.health, PlayerVitals.satiety, PlayerVitals.body_temperature)
 	update_energy()
@@ -180,13 +173,6 @@ func update_wallet() -> void:
 
 
 func update_inventory() -> void:
-	var wood := Inventory.get_amount("wood")
-	var potatoes := Inventory.get_amount("potato")
-	var carrots := Inventory.get_amount("carrot")
-
-	wood_label.text = "Ved: " + str(wood)
-	potato_label.text = "Poteter: " + str(potatoes)
-	carrot_label.text = "Gulrøtter: " + str(carrots)
 	update_selected_slot(Inventory.selected_slot_index)
 	update_reserves()
 
@@ -224,30 +210,6 @@ func update_weather(weather: String, temperature: float) -> void:
 	)
 
 
-func update_tool(tool: ToolManager.Tool) -> void:
-	match tool:
-		ToolManager.Tool.NONE:
-			tool_label.text = "Verktøy: Ingen"
-
-		ToolManager.Tool.AXE:
-			tool_label.text = "Verktøy: Øks"
-
-		ToolManager.Tool.HOE:
-			tool_label.text = "Verktøy: Hakke"
-
-		ToolManager.Tool.WATERING_CAN:
-			tool_label.text = "Verktøy: Vannkanne"
-
-		ToolManager.Tool.SHOVEL:
-			tool_label.text = "Spade: Drener jord"
-
-		ToolManager.Tool.FISHING_ROD:
-			tool_label.text = "Verktøy: Fiskestang"
-
-		ToolManager.Tool.HUNTING_GEAR:
-			tool_label.text = "Verktøy: Jaktutstyr"
-
-
 func update_selected_slot(_index: int) -> void:
 	var item: ItemData = Inventory.get_selected_item()
 	food_hint_label.text = "F: Spis valgt mat"
@@ -255,12 +217,6 @@ func update_selected_slot(_index: int) -> void:
 		food_hint_label.text = "E ved tent ovn: Tilbered"
 	if item != null and item.is_edible():
 		food_hint_label.text = "F: Spis " + item.display_name.to_lower() + " (+" + str(item.satiety_restore) + ")"
-	if item == null:
-		crop_label.text = "Valgt avling: Ingen"
-		return
-
-	var crop_data: Dictionary = CropManager.get_crop_data_by_item_id(item.item_id)
-	crop_label.text = "Valgt avling: " + (str(crop_data["name"]) if not crop_data.is_empty() else "Ingen")
 
 
 func _on_save_status(message: String, success: bool) -> void:

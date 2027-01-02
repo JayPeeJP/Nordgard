@@ -43,6 +43,8 @@ func set_slot(slot: InventorySlot) -> void:
 		amount_label.text = ""
 
 	tooltip_text = slot.item.display_name
+	if slot.item.item_id == "shovel":
+		tooltip_text += "\nE: Drener jord."
 	if slot.item.item_id in HouseClimate.COOKING_RECIPES:
 		tooltip_text += "\nE ved tent ovn, eller tørk på tørkestativet."
 	if slot.item.is_edible():

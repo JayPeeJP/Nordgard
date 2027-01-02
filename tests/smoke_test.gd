@@ -27,6 +27,10 @@ func run_tests() -> void:
 
 	check(Inventory.slots.size() == 10, "Ten fixed slots")
 	check(hotbar.slot_uis.size() == 10, "Ten hotbar UI slots")
+	for name_ in ["TitleLabel", "WoodLabel", "PotatoLabel", "CarrotLabel", "ToolLabel", "CropLabel"]:
+		check(not hud.has_node("InventoryPanel/MarginContainer/VBoxContainer/" + name_), "No duplicate HUD: " + name_)
+	check(hotbar.slot_uis[6].amount_label.text == str(Inventory.get_amount("wood")), "Wood count remains in hotbar")
+	check("Drener jord" in hotbar.slot_uis[3].tooltip_text, "Shovel action remains discoverable")
 	check(Inventory.get_selected_item().item_id == "axe", "Initial axe selection")
 	var panel := hud.get_node("InventoryPanel") as Control
 	check(panel.get_global_rect().end.x <= get_viewport_rect().size.x and panel.get_global_rect().position.x >= 0, "HUD fits within viewport")
@@ -44,11 +48,11 @@ func run_tests() -> void:
 	check(Inventory.slots[4] == null and Inventory.slots[5].item.item_id == "carrot", "Empty stack does not shift hotbar")
 	check(Inventory.add_item("potato", 3) == 0 and Inventory.slots[4].item.item_id == "potato", "Reuse empty slot")
 	Inventory.select_slot(5)
-	check(hud.crop_label.text == "Valgt avling: Gulrot", "HUD follows selected carrot")
+	check(hotbar.slot_uis[5].selection_border.visible and hotbar.slot_uis[5].tooltip_text.begins_with("Gulrot"), "Hotbar follows selected carrot")
 	Inventory.select_slot(4)
-	check(hud.crop_label.text == "Valgt avling: Potet", "HUD follows selected potato")
+	check(hotbar.slot_uis[4].selection_border.visible and not hotbar.slot_uis[5].selection_border.visible and hotbar.slot_uis[4].tooltip_text.begins_with("Potet"), "Hotbar follows selected potato")
 	Inventory.select_slot(9)
-	check(hud.crop_label.text == "Valgt avling: Ingen", "Empty slot clears selected crop")
+	check(hotbar.slot_uis[9].selection_border.visible and hotbar.slot_uis[9].item_icon.texture == null, "Empty slot has selection but no item icon")
 	check(ToolManager.get_selected_tool() == ToolManager.Tool.NONE, "Empty slot clears tool")
 	Inventory.select_slot(1)
 	plot.interact()
