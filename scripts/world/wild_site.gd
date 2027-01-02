@@ -67,6 +67,13 @@ func can_use() -> bool:
 	return world != null and world.location == FarmWorld.WILDERNESS and not HouseClimate.player_inside and not SurvivalFailure.dead and not PlayerRest.is_resting() and world.player.global_position.distance_to(global_position) <= REACH
 
 
+func skill_id() -> String:
+	match site_id:
+		"fish": return PlayerSkills.FISHING
+		"hunt": return PlayerSkills.HUNTING
+	return PlayerSkills.FORAGING
+
+
 func interact() -> void:
 	if not can_use():
 		return
@@ -81,10 +88,12 @@ func interact() -> void:
 	if recipe["tool"] != "" and (selected == null or selected.item_id != recipe["tool"]):
 		feedback("Velg %s i hurtiglinjen." % ItemDatabase.get_item(recipe["tool"]).display_name.to_lower())
 		return
-	if PlayerRest.energy < float(recipe["energy"]):
+	var skill := skill_id()
+	if PlayerRest.energy < PlayerSkills.energy_cost(skill, float(recipe["energy"])):
 		feedback("Du er for sliten.")
 		return
-	var count := amount_per_attempt()
+	var count := amount_per_attempt() + PlayerSkills.yield_bonus(skill)
+	var minutes := PlayerSkills.work_minutes(skill, int(recipe["minutes"]))
 	if Inventory.get_available_capacity(recipe["item"]) < count:
 		feedback("Ikke nok plass. Gjør plass i hurtiglinjen.")
 		return
@@ -93,8 +102,9 @@ func interact() -> void:
 		used_today = 0
 	used_today += 1
 	Inventory.add_item(recipe["item"], count)
-	PlayerRest.spend_energy(recipe["energy"])
-	for i in range(int(recipe["minutes"])):
+	PlayerSkills.spend_work_energy(skill, recipe["energy"])
+	PlayerSkills.gain(skill, 10 if site_id == "hunt" else (6 if site_id == "fish" else 4))
+	for i in range(minutes):
 		if SurvivalFailure.dead:
 			break
 		GameTime.advance_minute()

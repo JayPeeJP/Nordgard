@@ -41,7 +41,7 @@ func open_for(target: LivestockPen) -> void:
 		return
 	close_panel()
 	var hud := get_parent()
-	for name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "ResidentDialogue", "VillageOverview", "ChestPanel"]:
+	for name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "ResidentDialogue", "VillageOverview", "SkillsPanel", "ChestPanel"]:
 		var other := hud.get_node(name)
 		if other.visible:
 			other.close_panel()

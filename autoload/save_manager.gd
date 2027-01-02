@@ -2,7 +2,8 @@ extends Node
 
 signal status_changed(message: String, success: bool)
 
-const SAVE_VERSION := 20
+const SAVE_VERSION := 21
+const SKILLS_SAVE_VERSION := 21
 const ECONOMY_SAVE_VERSION := 20
 const STORAGE_SAVE_VERSION := 19
 const LIVESTOCK_SAVE_VERSION := 18
@@ -204,6 +205,7 @@ func start_new_game() -> bool:
 	VillageSocial.reset_to_start()
 	VillageLife.reset_to_start()
 	VillageEconomy.reset_to_start()
+	PlayerSkills.reset_to_start()
 	HouseClimate.restore_state(HouseClimate.default_state(Weather.current_temperature))
 	PlayerVitals.restore_state(PlayerVitals.default_state())
 	PlayerRest.restore_state(PlayerRest.default_state())
@@ -280,7 +282,8 @@ func capture_state(farm: Node) -> Dictionary:
 		"world_items": items,
 		"village_social": VillageSocial.capture_state(),
 		"village_life": VillageLife.capture_state(),
-		"economy": VillageEconomy.capture_state()
+		"economy": VillageEconomy.capture_state(),
+		"skills": PlayerSkills.capture_state()
 	}
 
 
@@ -293,7 +296,7 @@ func _decode_position(value: Array) -> Vector2:
 
 
 func _supported_version(version: Variant) -> bool:
-	return version == SAVE_VERSION or version == STORAGE_SAVE_VERSION or version == LIVESTOCK_SAVE_VERSION or version == WILDERNESS_SAVE_VERSION or version == CONSTRUCTION_SAVE_VERSION or version == EQUIPMENT_SAVE_VERSION or version == LIFE_SAVE_VERSION or version == SOCIAL_SAVE_VERSION or version == LOCATION_SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
+	return version == SAVE_VERSION or version == ECONOMY_SAVE_VERSION or version == STORAGE_SAVE_VERSION or version == LIVESTOCK_SAVE_VERSION or version == WILDERNESS_SAVE_VERSION or version == CONSTRUCTION_SAVE_VERSION or version == EQUIPMENT_SAVE_VERSION or version == LIFE_SAVE_VERSION or version == SOCIAL_SAVE_VERSION or version == LOCATION_SAVE_VERSION or version == WOODLOT_SAVE_VERSION or version == DEATH_SAVE_VERSION or version == REST_SAVE_VERSION or version == PRESERVATION_SAVE_VERSION or version == FRESHNESS_SAVE_VERSION or version == BOUNDED_HEAT_SAVE_VERSION or version == QUALITY_SAVE_VERSION or version == STOVE_SAVE_VERSION or version == HOUSE_SAVE_VERSION or version == VITALS_SAVE_VERSION or version == LEGACY_SAVE_VERSION
 
 
 func _number(value: Variant, lower: float, upper: float) -> bool:
@@ -374,6 +377,15 @@ func _valid_rest(data: Dictionary, template: Node) -> bool:
 		return false
 	var vitals: Dictionary = data["vitals"]
 	return vitals["health"] > 0.0 and vitals["satiety"] > 0.0 and vitals["body_temperature"] > 33.0 and vitals["body_temperature"] < 40.0
+
+
+func _valid_skills(value: Variant) -> bool:
+	if not value is Dictionary or value.size() != PlayerSkills.SKILLS.size():
+		return false
+	for id in PlayerSkills.SKILLS:
+		if not _integer(value.get(id), 0, PlayerSkills.MAX_XP):
+			return false
+	return true
 
 
 func _valid_economy(value: Variant, total_day: int) -> bool:
@@ -602,6 +614,8 @@ func validate_state(data: Dictionary, template: Node) -> bool:
 		return false
 	if data["version"] >= ECONOMY_SAVE_VERSION and not _valid_economy(data.get("economy"), total):
 		return false
+	if data["version"] >= SKILLS_SAVE_VERSION and not _valid_skills(data.get("skills")):
+		return false
 	var items: Array = data["world_items"]
 	if items.size() > 10000:
 		return false
@@ -785,6 +799,7 @@ func _restore_state(farm: Node, data: Dictionary) -> void:
 	VillageSocial.restore_state(data["village_social"] if data["version"] >= SOCIAL_SAVE_VERSION else {})
 	VillageLife.restore_state(data["village_life"] if data["version"] >= LIFE_SAVE_VERSION else {})
 	VillageEconomy.restore_state(data["economy"] if data["version"] >= ECONOMY_SAVE_VERSION else {})
+	PlayerSkills.restore_state(data["skills"] if data["version"] >= SKILLS_SAVE_VERSION else {})
 
 	var player := farm.get_node("Player") as CharacterBody2D
 	var house := farm.get_node("House") as FarmHouse

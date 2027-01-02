@@ -131,7 +131,7 @@ func till_soil() -> void:
 		return
 
 	soil_state = SoilState.TILLED
-	PlayerRest.spend_energy(PlayerRest.TILL_COST)
+	PlayerSkills.spend_work_energy(PlayerSkills.FARMING, PlayerRest.TILL_COST)
 
 	print("Jorden ble bearbeidet.")
 
@@ -171,7 +171,8 @@ func plant_crop(
 		return
 
 	attach_crop(crop)
-	PlayerRest.spend_energy(PlayerRest.PLANT_COST)
+	PlayerSkills.spend_work_energy(PlayerSkills.FARMING, PlayerRest.PLANT_COST)
+	PlayerSkills.gain(PlayerSkills.FARMING, 2)
 	print(crop_name, " plantet.")
 
 
@@ -214,7 +215,7 @@ func water() -> void:
 	soil_moisture += water_amount
 	soil_moisture = clampf(soil_moisture, 0.0, 100.0)
 	if soil_moisture > previous_moisture:
-		PlayerRest.spend_energy(PlayerRest.WATER_COST)
+		PlayerSkills.spend_work_energy(PlayerSkills.FARMING, PlayerRest.WATER_COST)
 
 	print(
 		"Jorden ble vannet. Jordfuktighet: ",
@@ -235,7 +236,7 @@ func drain() -> void:
 		print("Jorden trenger ikke drenering.")
 		return
 	soil_moisture = maxf(SAFE_MOISTURE, soil_moisture - DRAIN_AMOUNT)
-	PlayerRest.spend_energy(PlayerRest.DRAIN_COST)
+	PlayerSkills.spend_work_energy(PlayerSkills.FARMING, PlayerRest.DRAIN_COST)
 	print("Jorden ble drenert. Jordfuktighet: ", roundi(soil_moisture), "%")
 
 

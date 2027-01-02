@@ -53,7 +53,7 @@ func open_menu() -> void:
 		return
 	cancel()
 	var hud: Node = world.hud
-	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "ResidentDialogue", "VillageOverview", "LivestockPanel", "ChestPanel"]:
+	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "ResidentDialogue", "VillageOverview", "SkillsPanel", "LivestockPanel", "ChestPanel"]:
 		var other := hud.get_node(panel_name)
 		if other.visible:
 			other.close_panel()
@@ -223,7 +223,7 @@ func placement_status(kind: String, cell: Vector2i, rotated: bool = false) -> Di
 	var recipe: Dictionary = BuildCatalog.RECIPES[kind]
 	if not Inventory.has_item(recipe["material"], recipe["cost"]):
 		return _result(false, "Du mangler byggematerialer.")
-	if PlayerRest.energy < BuildCatalog.BUILD_ENERGY:
+	if PlayerRest.energy < PlayerSkills.energy_cost(PlayerSkills.CRAFTING, BuildCatalog.BUILD_ENERGY):
 		return _result(false, "Du er for sliten til å bygge.")
 	return _result(true, "Klar til å bygge.")
 
@@ -236,7 +236,8 @@ func build_at(kind: String, cell: Vector2i, rotated := false) -> Dictionary:
 	if not Inventory.remove_item(recipe["material"], recipe["cost"]):
 		return _result(false, "Du mangler byggematerialer.")
 	_spawn(kind, cell, rotated, false)
-	PlayerRest.spend_energy(BuildCatalog.BUILD_ENERGY)
+	PlayerSkills.spend_work_energy(PlayerSkills.CRAFTING, BuildCatalog.BUILD_ENERGY)
+	PlayerSkills.gain(PlayerSkills.CRAFTING, 6)
 	return _result(true, "%s bygget." % recipe["name"])
 
 
@@ -282,7 +283,7 @@ func removal_status(cell: Vector2i) -> Dictionary:
 		return _result(false, "Tøm kista før du river den.")
 	if body is LivestockPen and not body.can_demolish():
 		return _result(false, "Huset må være tomt for dyr, fôr og produkter.")
-	if PlayerRest.energy < BuildCatalog.REMOVE_ENERGY:
+	if PlayerRest.energy < PlayerSkills.energy_cost(PlayerSkills.CRAFTING, BuildCatalog.REMOVE_ENERGY):
 		return _result(false, "Du er for sliten til å rive.")
 	return _result(true, "Riv og få tilbake noen materialer.")
 
@@ -308,7 +309,7 @@ func remove_at(cell: Vector2i) -> Dictionary:
 		drop.setup(ItemDatabase.get_item(recipe["material"]), overflow)
 		world.add_child(drop)
 		drop.global_position = world.player.global_position
-	PlayerRest.spend_energy(BuildCatalog.REMOVE_ENERGY)
+	PlayerSkills.spend_work_energy(PlayerSkills.CRAFTING, BuildCatalog.REMOVE_ENERGY)
 	return _result(true, "%s revet. %d materiale tilbake%s." % [recipe["name"], recipe["refund"], " (rest på bakken)" if overflow > 0 else ""])
 
 
@@ -328,7 +329,7 @@ func craft_status(item_id: String = "plank") -> Dictionary:
 		return _result(false, "Ukjent oppskrift.")
 	if not has_workbench_near():
 		return _result(false, "Gå til en arbeidsbenk først.")
-	if PlayerRest.energy < BuildCatalog.CRAFT_ENERGY:
+	if PlayerRest.energy < PlayerSkills.energy_cost(PlayerSkills.CRAFTING, BuildCatalog.CRAFT_ENERGY):
 		return _result(false, "Du er for sliten til å lage noe.")
 	var recipe: Dictionary = BuildCatalog.CRAFT_RECIPES[item_id]
 	if not Inventory.has_item(recipe["material"], recipe["cost"]):
@@ -347,7 +348,8 @@ func craft_item(item_id: String) -> Dictionary:
 	if plan.is_empty():
 		return _result(false, "Ikke nok plass i hurtiglinjen.")
 	Inventory.apply_exchange(plan)
-	PlayerRest.spend_energy(BuildCatalog.CRAFT_ENERGY)
+	PlayerSkills.spend_work_energy(PlayerSkills.CRAFTING, BuildCatalog.CRAFT_ENERGY)
+	PlayerSkills.gain(PlayerSkills.CRAFTING, 3 if item_id == "plank" else 6)
 	return _result(true, "Laget %d %s." % [recipe["amount"], "planker" if item_id == "plank" else ItemDatabase.get_item(item_id).display_name.to_lower()])
 
 

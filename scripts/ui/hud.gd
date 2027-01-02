@@ -6,6 +6,10 @@ var map_location := FarmWorld.FARM
 @onready var livestock_panel: LivestockPanel = $LivestockPanel
 @onready var livestock_summary: Label = $InventoryPanel/MarginContainer/VBoxContainer/LivestockSummary
 @onready var resident_dialogue: ResidentDialogue = $ResidentDialogue
+@onready var skills_panel: SkillsPanel = $SkillsPanel
+@onready var skills_button: Button = $InventoryPanel/MarginContainer/VBoxContainer/SkillsButton
+@onready var skills_feedback: Label = $SkillsFeedback
+@onready var skills_feedback_timer: Timer = $SkillsFeedbackTimer
 @onready var village_overview: VillageOverview = $VillageOverview
 @onready var build_button: Button = $InventoryPanel/MarginContainer/VBoxContainer/BuildButton
 @onready var village_button: Button = $InventoryPanel/MarginContainer/VBoxContainer/VillageButton
@@ -47,6 +51,9 @@ var map_location := FarmWorld.FARM
 
 func _ready() -> void:
 	village_button.pressed.connect(_open_village_overview)
+	skills_button.pressed.connect(skills_panel.toggle_panel)
+	PlayerSkills.experience_gained.connect(_on_experience_gained)
+	skills_feedback_timer.timeout.connect(skills_feedback.hide)
 	build_button.pressed.connect(_open_build_menu)
 	VillageEconomy.changed.connect(update_wallet)
 	update_wallet()
@@ -303,6 +310,7 @@ func update_wood_reserve() -> void:
 
 func open_resident_dialogue(resident: Node) -> void:
 	village_overview.close_panel()
+	skills_panel.close_panel()
 	resident_dialogue.open_for(resident)
 
 
@@ -323,7 +331,7 @@ func _open_village_overview() -> void:
 	if is_instance_valid(farm) and farm.has_node("Construction"):
 		farm.get_node("Construction").cancel()
 	resident_dialogue.close_panel()
-	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "LivestockPanel", "ChestPanel"]:
+	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "LivestockPanel", "ChestPanel", "SkillsPanel"]:
 		var other := get_node(panel_name)
 		if other.visible and other.has_method("close_panel"):
 			other.close_panel()
@@ -350,3 +358,10 @@ func update_livestock_summary(manager: FarmConstruction) -> void:
 	livestock_summary.visible = not buildings.is_empty()
 	livestock_summary.text = "Dyr: %d | Trenger stell: %d%s" % [total, needing, " | Mistet: %d" % lost if lost > 0 else ""]
 	livestock_summary.modulate = Color("#ffc697") if needing > 0 else Color.WHITE
+
+
+func _on_experience_gained(skill: String, amount: int, old_level: int, new_level: int) -> void:
+	skills_feedback.text = "%s +%d XP%s" % [PlayerSkills.SKILLS[skill]["name"], amount, " · Nivå %d!" % new_level if new_level > old_level else ""]
+	skills_feedback.modulate = Color("#ffe19b") if new_level > old_level else Color.WHITE
+	skills_feedback.show()
+	skills_feedback_timer.start()

@@ -54,7 +54,7 @@ func open_for(target: StorageChest) -> void:
 	if not is_instance_valid(target) or not target.can_use():
 		return
 	close_panel()
-	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "ResidentDialogue", "VillageOverview", "LivestockPanel"]:
+	for panel_name in ["MaintenancePanel", "FoodStoragePanel", "PreservationPanel", "RestPanel", "ResidentDialogue", "VillageOverview", "SkillsPanel", "LivestockPanel"]:
 		var other := get_parent().get_node(panel_name)
 		if other.visible:
 			other.close_panel()
